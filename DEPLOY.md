@@ -1,132 +1,103 @@
-# Šachy Lysice — Deployment Guide
+# Šachy Lysice: nasazení
 
-## Prerequisites
+## Požadavky
 
-- [Node.js](https://nodejs.org/) v18+ installed
-- A [GitHub](https://github.com/) account with this repo pushed
+- [Node.js](https://nodejs.org/) 20+ a npm
+- účet na GitHubu s tímto repozitářem
 
----
-
-## Local Development
+## Lokální vývoj
 
 ```bash
-# Install dependencies
 npm install
-
-# Start dev server (http://localhost:4321)
-npm run dev
-
-# Production build (output in ./dist)
-npm run build
-
-# Preview production build locally
-npm run preview
+npm run dev        # http://localhost:4321
+npm run build      # produkční build do ./dist
+npm run preview    # náhled produkčního buildu
 ```
 
----
+## GitHub Pages (produkce)
 
-## Deploy to GitHub Pages (primary)
+Nasazení je plně automatické přes GitHub Actions
+(`.github/workflows/astro.yml`). Každý push do větve `master` spustí build a
+deploy, ruční krok není potřeba.
 
-Deployment is fully automated via GitHub Actions (`.github/workflows/deploy.yml`).
-Every push to `main` triggers a build and deploy — no manual steps needed.
+1. V repozitáři → **Settings → Pages → Source** zvolte **GitHub Actions**.
+2. Pushněte do `master`:
 
-### 1. Enable GitHub Pages in repo settings
+   ```bash
+   git add -A
+   git commit -m "report: přidán Předvánoční šachový turnaj 2026"
+   git push origin master
+   ```
 
-1. Go to your GitHub repo → **Settings** → **Pages**
-2. Under **Source** select **GitHub Actions**
-3. Save
+3. První deploy trvá přibližně 1–2 minuty.
 
-### 2. Push your code
+### Vlastní doména (www.sachylysice.cz)
 
-```bash
-git add .
-git commit -m "Initial Astro site"
-git push origin main
-```
+`public/CNAME` obsahuje `www.sachylysice.cz`, GitHub Pages ji převezmou
+automaticky. V DNS (Wedos) nastavte:
 
-GitHub Actions will build and deploy automatically. First deploy takes ~1–2 minutes.
-Your site will be live at `https://<your-username>.github.io/<repo-name>/`
-or at `https://www.sachylysice.cz` if DNS is configured (see below).
+| Typ | Název | Hodnota | TTL |
+| --- | --- | --- | --- |
+| `ALIAS` | `@` | `<username>.github.io` | 300 |
+| `CNAME` | `www` | `<username>.github.io` | 300 |
 
-### 3. Custom domain (sachylysice.cz)
+Pak v **Settings → Pages → Custom domain** zadejte `www.sachylysice.cz`,
+počkejte na zelené „DNS check passed“ a zapněte **Enforce HTTPS**.
 
-The file `public/CNAME` already contains `www.sachylysice.cz` — GitHub Pages picks it up automatically.
+Anti-spam záznamy e-mailu (na doméně není schránka):
 
-In your **Wedos DNS admin** set:
-
-| Type | Name | Value | TTL |
-|------|------|-------|-----|
-| `ALIAS` | `@` (root) | `<your-username>.github.io` | 300 |
-| `CNAME` | `www` | `<your-username>.github.io` | 300 |
-
-Then in GitHub repo → **Settings** → **Pages** → **Custom domain**:
-- Enter `www.sachylysice.cz` and save
-- Wait for the green **DNS check passed** ✅
-- Tick **Enforce HTTPS** (free SSL via Let's Encrypt)
-
-### Anti-spam email records (no email on domain)
-
-| Type | Name | Value | TTL |
-|------|------|-------|-----|
+| Typ | Název | Hodnota | TTL |
+| --- | --- | --- | --- |
 | `TXT` | `@` | `v=spf1 -all` | 300 |
 | `TXT` | `_dmarc` | `v=DMARC1; p=reject; sp=reject; adkim=s; aspf=s;` | 300 |
 
----
+### Žádná přesměrování
 
-## Subsequent Deployments
+Web záměrně nemá přesměrovávací stránky ani pravidla v `_redirects`. Staré
+adresy (`/kronika/…`, dřívější landing page turnaje) po redesignu vracejí 404.
+Kořen `sachylysice.cz` je samozřejmě dostupný.
 
-Just `git push` — GitHub Actions rebuilds and redeploys automatically.
+## Alternativa: Cloudflare Pages
 
----
+1. Cloudflare dashboard → **Workers & Pages → Create → Pages → Connect to Git**.
+2. Build command `npm run build`, output directory `dist`.
+3. `wrangler.jsonc` už na `./dist` ukazuje; ruční deploy:
 
-## Alternative: Deploy to Cloudflare Pages
+   ```bash
+   npm run build
+   npx wrangler pages deploy ./dist
+   ```
 
-If you switch back to Cloudflare Pages:
+## Struktura projektu
 
-1. Log in to the [Cloudflare dashboard](https://dash.cloudflare.com/).
-2. Go to **Compute (Workers)** → **Workers & Pages**.
-3. Click **Create** → **Pages** → **Connect to Git** → select repo.
-4. Build settings:
+Přehled složek a pravidel je v [AGENTS.md](AGENTS.md). Ve zkratce:
 
-   | Setting | Value |
-   |---------|-------|
-   | **Framework preset** | `Astro` |
-   | **Build command** | `npm run build` |
-   | **Build output directory** | `dist` |
-
-5. Click **Save and Deploy**.
-
-Deploy with Wrangler CLI (manual):
-
-```bash
-npm run build
-npx wrangler pages deploy ./dist
+```text
+src/pages/                domovská stránka, reporty, galerie, turnaj, o-nas
+src/components/           sekce homepage, hlavička/patička, MDX komponenty
+src/content/reports/      reporty z turnajů (.md/.mdx)
+src/content/tournaments/  nejbližší turnaj (JSON)
+src/layouts/BaseLayout.astro   SEO + fonty + tokeny + základní CSS
+src/lib/                  reporty, turnaje, site, schema.org JSON-LD
+src/assets/images/        fotky (Astro je optimalizuje na WebP)
+public/                   favicony, og/, fonts/, CNAME, robots.txt
 ```
 
----
+## Klíčová rozhodnutí
 
-## Project Structure
-
-```
-├── .carrd/                  # Original legacy site (gitignored, kept for reference)
-├── public/                  # Static files (favicon, apple-touch-icon)
-├── src/
-│   ├── assets/images/       # Images optimized by Astro at build time
-│   ├── layouts/
-│   │   └── BaseLayout.astro # HTML shell, global CSS, font loading
-│   └── pages/
-│       └── index.astro      # One-page site with all content
-├── astro.config.mjs         # Astro configuration
-├── wrangler.jsonc            # Cloudflare Pages config
-├── package.json
-└── tsconfig.json
-```
-
-## Key Decisions
-
-- **Static output** (`output: "static"` default) — no server adapter needed, fits Cloudflare free tier
-- **Zero client-side JavaScript** — pure HTML + CSS
-- **Astro `<Image />`** — all images auto-converted to WebP with aggressive compression at build time (14 images, ~4 MB of originals → ~540 KB total)
-- **Semantic HTML** — proper `<nav>`, `<main>`, `<section>`, `<figure>`, `<table>` elements with ARIA labels
-- **CSS only** — sticky nav, responsive grid gallery, unified type scale via `clamp()`
-- **Google Fonts removed from external link** — replaced with `@font-face` with `font-display: swap` for better performance
+- **Statický výstup** bez serveru a adaptéru, ideální pro GitHub Pages nebo
+  Cloudflare Pages.
+- **Obsahové kolekce** (`reports`, `tournaments`): nový report je nový
+  Markdown soubor, žádný zásah do kódu.
+- **Obrázky přes `astro:assets`**: automatický WebP a responzivní velikosti
+  při buildu.
+- **Vanilla CSS a tokeny** v `BaseLayout.astro` (papír, inkoust, javor, ořech,
+  zelená, žlutá). Žádný Tailwind, žádné stíny ani karty.
+- **Self-hostovaná písma** Newsreader (display) a Hanken Grotesk (text) jako
+  woff2 v `public/fonts/`, preload jen pro latin-ext.
+- **Minimální JavaScript**: jediný skript je lightbox v reportech. Žádný
+  přepínač motivu, žádný newsletter formulář, žádná animace při scrollu.
+- **Sémantické HTML** a JSON-LD (`Organization`, `WebSite`, `Article`,
+  `Event`) pro vyhledávače.
+- **Designová pravidla** podle Hallmarku jsou v AGENTS.md §6 (žádné
+  „eyebrow“ štítky, šipky v odkazech, tečky mezi metadaty, emoji jako ikony).

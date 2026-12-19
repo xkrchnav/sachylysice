@@ -1,0 +1,134 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import Nav from "../../components/Nav.astro";
+import Footer from "../../components/Footer.astro";
+import { Image } from "astro:assets";
+import {
+  getReportsWithGallery,
+  reportDate,
+  reportHref,
+} from "../../lib/reports";
+
+const skupiny = await getReportsWithGallery();
+
+const title = "Fotogalerie | Šachy Lysice";
+const description =
+  "Fotografie ze šachových turnajů v Lysicích: hráči, atmosféra a několik momentů z turnajů.";
+---
+
+<BaseLayout title={title} description={description}>
+  <Nav />
+
+  <main id="obsah">
+    <div class="container">
+      <header class="page-head">
+        <h1>Fotogalerie</h1>
+        <p class="page-head__lede">
+          Atmosféra turnajů, soustředěné tváře a pár momentů, které by jinak
+          zůstaly jen v&nbsp;našich vzpomínkách.
+        </p>
+      </header>
+
+      {
+        skupiny.length > 0 ? (
+          skupiny.map((report) => (
+            <section class="gal" aria-labelledby={`g-${report.id}`}>
+              <div class="gal__head">
+                <h2 id={`g-${report.id}`}>
+                  <a href={reportHref(report)}>
+                    {report.data.tournament ?? report.data.title}
+                  </a>
+                </h2>
+                <time datetime={report.data.date.toISOString().slice(0, 10)}>
+                  {reportDate(report.data.date)}
+                </time>
+              </div>
+
+              <ul class="gal__grid">
+                {report.data.gallery.map((foto) => (
+                  <li>
+                    <Image src={foto.src} alt={foto.alt} width={640} />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))
+        ) : (
+          <p>
+            Fotky se právě třídí. Mezitím si můžete přečíst{" "}
+            <a href="/reporty/">reporty</a>.
+          </p>
+        )
+      }
+    </div>
+  </main>
+
+  <Footer />
+</BaseLayout>
+
+<style>
+  .gal {
+    padding-block: var(--space-6) var(--space-8);
+  }
+
+  .gal__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-5);
+    padding-bottom: var(--space-4);
+    border-bottom: 1px solid var(--color-rule);
+  }
+
+  .gal__head h2 {
+    font-size: var(--step-2);
+    line-height: 1.1;
+  }
+
+  .gal__head h2 a {
+    color: var(--color-ink);
+    text-decoration: none;
+  }
+
+  .gal__head h2 a:hover,
+  .gal__head h2 a:focus-visible {
+    color: var(--color-green);
+    text-decoration: underline;
+    text-underline-offset: 0.14em;
+    text-decoration-thickness: 1px;
+  }
+
+  .gal__head time {
+    font-size: var(--step--1);
+    color: var(--color-muted);
+    white-space: nowrap;
+  }
+
+  .gal__grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
+    list-style: none;
+    margin-top: var(--space-5);
+  }
+
+  @media (min-width: 48rem) {
+    .gal__grid {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: var(--space-4);
+    }
+  }
+
+  .gal__grid li {
+    overflow: hidden;
+    border-radius: var(--radius);
+    background: var(--color-paper-2);
+  }
+
+  .gal__grid img {
+    width: 100%;
+    aspect-ratio: 1;
+    object-fit: cover;
+  }
+</style>

@@ -1,6 +1,6 @@
-import { turnaj, site } from "../data/turnaj";
-
-const strankaTurnaje = `${site.url}/predvanocni-sachovy-turnaj-2026/`;
+import { site } from "./site";
+import { coverOf, reportHref, type Report } from "./reports";
+import { tournamentHref, type Tournament } from "./tournaments";
 
 /** Organizace = komunita Šachy Lysice. Bez adresy, bez otvírací doby – žádný LocalBusiness. */
 export const organizaceSchema = {
@@ -9,8 +9,8 @@ export const organizaceSchema = {
   name: site.nazev,
   url: `${site.url}/`,
   description: site.popis,
-  email: turnaj.email,
-  telephone: turnaj.telefon,
+  email: site.email,
+  telephone: site.telefon,
   areaServed: {
     "@type": "Place",
     name: "Lysice, okres Blansko",
@@ -26,51 +26,63 @@ export const webSchema = {
   publisher: { "@id": `${site.url}/#organizace` },
 };
 
-/** Akce samotná – tohle čte Google Events, Bing i AI vyhledávání. */
-export const turnajSchema = {
-  "@type": "Event",
-  "@id": `${strankaTurnaje}#event`,
-  name: turnaj.nazev,
-  description: turnaj.popis,
-  startDate: turnaj.zacatek,
-  endDate: turnaj.konec,
-  eventStatus: "https://schema.org/EventScheduled",
-  eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
-  inLanguage: "cs",
-  url: strankaTurnaje,
-  image: [`${site.url}${turnaj.obrazek}`],
-  isAccessibleForFree: true,
-  maximumAttendeeCapacity: turnaj.kapacita,
-  location: {
-    "@type": "Place",
-    name: turnaj.misto,
-    address: {
-      "@type": "PostalAddress",
-      streetAddress: turnaj.ulice,
-      addressLocality: turnaj.obec,
-      postalCode: turnaj.psc,
-      addressRegion: turnaj.kraj,
-      addressCountry: "CZ",
-    },
-  },
-  organizer: { "@id": `${site.url}/#organizace` },
-  offers: {
-    "@type": "Offer",
-    price: "0",
-    priceCurrency: "CZK",
-    availability: "https://schema.org/InStock",
-    url: strankaTurnaje,
-    description: "Vstup zdarma, dobrovolný příspěvek na místě.",
-  },
-};
+/**
+ * Event JSON-LD pro turnaj s pevným datem.
+ * Bez data vrací null – schema.org Event startDate vyžaduje a domýšlet se nesmí.
+ */
+export function eventSchema(turnaj: Tournament) {
+  const datum = turnaj.data.date;
+  if (!datum) return null;
 
-export const breadcrumbSchema = {
-  "@type": "BreadcrumbList",
-  itemListElement: [
-    { "@type": "ListItem", position: 1, name: "Šachy Lysice", item: `${site.url}/` },
-    { "@type": "ListItem", position: 2, name: turnaj.nazev, item: strankaTurnaje },
-  ],
-};
+  const url = `${site.url}${tournamentHref(turnaj)}`;
+  const obrazek = turnaj.data.image?.src;
+
+  return {
+    "@type": "Event",
+    "@id": `${url}#event`,
+    name: turnaj.data.title,
+    description: turnaj.data.lead,
+    startDate: datum.toISOString(),
+    eventStatus: "https://schema.org/EventScheduled",
+    eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
+    inLanguage: "cs",
+    url,
+    ...(obrazek ? { image: [`${site.url}${obrazek}`] } : {}),
+    ...(turnaj.data.entry?.toLowerCase().includes("zdarma")
+      ? { isAccessibleForFree: true }
+      : {}),
+    location: {
+      "@type": "Place",
+      name: turnaj.data.venue,
+      address: {
+        "@type": "PostalAddress",
+        streetAddress: turnaj.data.address,
+        addressLocality: "Lysice",
+        addressCountry: "CZ",
+      },
+    },
+    organizer: { "@id": `${site.url}/#organizace` },
+  };
+}
+
+/** Article JSON-LD pro stránku reportu. */
+export function articleSchema(report: Report) {
+  const url = `${site.url}${reportHref(report)}`;
+  const cover = coverOf(report);
+
+  return {
+    "@type": "Article",
+    "@id": `${url}#article`,
+    headline: report.data.title,
+    description: report.data.intro,
+    datePublished: report.data.date.toISOString(),
+    inLanguage: "cs",
+    url,
+    ...(cover ? { image: [`${site.url}${cover.src}`] } : {}),
+    author: { "@type": "Organization", name: site.nazev },
+    publisher: { "@id": `${site.url}/#organizace` },
+  };
+}
 
 /** Zabalí libovolné nody do jednoho @graph bloku. */
 export function graph(nody: object[]) {

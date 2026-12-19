@@ -1,0 +1,171 @@
+---
+import { render } from "astro:content";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import Nav from "../../components/Nav.astro";
+import Lightbox from "../../components/mdx/Lightbox.astro";
+import Footer from "../../components/Footer.astro";
+import { coverOf, getReports, reportDate, reportHref } from "../../lib/reports";
+import { articleSchema } from "../../lib/schema";
+
+export async function getStaticPaths() {
+  const reports = await getReports();
+
+  return reports.map((post, index) => ({
+    params: { slug: post.id },
+    props: {
+      post,
+      novejsi: reports[index - 1] ?? null,
+      starsi: reports[index + 1] ?? null,
+    },
+  }));
+}
+
+const { post, novejsi, starsi } = Astro.props;
+const { Content } = await render(post);
+
+const title = `${post.data.title} | Šachy Lysice`;
+const description = post.data.intro;
+const cover = coverOf(post);
+const schema = articleSchema(post);
+---
+
+<BaseLayout
+  title={title}
+  description={description}
+  ogImage={cover?.src}
+  ogType="article"
+  jsonLd={[schema]}
+>
+  <Nav />
+
+  <main id="obsah">
+    <article class="report">
+      <div class="container container--narrow">
+        <a href="/reporty/" class="report__back">Všechny reporty</a>
+
+        <header class="report__head">
+          <time
+            class="report__date"
+            datetime={post.data.date.toISOString().slice(0, 10)}
+          >
+            {reportDate(post.data.date)}
+          </time>
+          <h1 class="report__title">{post.data.title}</h1>
+          <p class="report__intro">{post.data.intro}</p>
+        </header>
+
+        <div class="prose" data-lightbox>
+          <Content />
+        </div>
+
+        {
+          (novejsi || starsi) && (
+            <nav class="pager" aria-label="Další reporty">
+              {starsi ? (
+                <a class="pager__item" href={reportHref(starsi)}>
+                  <span class="pager__label">Starší report</span>
+                  <span class="pager__title">{starsi.data.title}</span>
+                </a>
+              ) : (
+                <span />
+              )}
+              {novejsi && (
+                <a class="pager__item pager__item--right" href={reportHref(novejsi)}>
+                  <span class="pager__label">Novější report</span>
+                  <span class="pager__title">{novejsi.data.title}</span>
+                </a>
+              )}
+            </nav>
+          )
+        }
+      </div>
+    </article>
+  </main>
+
+  <Lightbox />
+  <Footer />
+</BaseLayout>
+
+<style>
+  .report {
+    padding-block: var(--space-7) var(--space-9);
+  }
+
+  .report__back {
+    display: inline-block;
+    margin-bottom: var(--space-5);
+    font-size: 0.925rem;
+  }
+
+  .report__head {
+    padding-bottom: var(--space-6);
+    margin-bottom: var(--space-6);
+    border-bottom: 1px solid var(--color-rule);
+  }
+
+  .report__date {
+    display: block;
+    font-size: var(--step--1);
+    color: var(--color-muted);
+  }
+
+  .report__title {
+    margin-top: var(--space-2);
+    font-size: clamp(2rem, 4.6vw, 3.2rem);
+    line-height: 1.03;
+    letter-spacing: -0.02em;
+  }
+
+  .report__intro {
+    margin-top: var(--space-4);
+    max-width: 44ch;
+    font-size: var(--step-1);
+    line-height: 1.45;
+    color: var(--color-ink-soft);
+  }
+
+  .pager {
+    display: grid;
+    gap: var(--space-4);
+    margin-top: var(--space-8);
+    padding-top: var(--space-5);
+    border-top: 1px solid var(--color-rule);
+  }
+
+  @media (min-width: 40rem) {
+    .pager {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+
+    .pager__item--right {
+      text-align: right;
+    }
+  }
+
+  .pager__item {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    text-decoration: none;
+    color: var(--color-ink);
+  }
+
+  .pager__label {
+    font-size: var(--step--1);
+    color: var(--color-muted);
+  }
+
+  .pager__title {
+    font-family: var(--font-display);
+    font-size: var(--step-1);
+    font-weight: 500;
+    line-height: 1.2;
+    color: var(--color-green);
+  }
+
+  .pager__item:hover .pager__title,
+  .pager__item:focus-visible .pager__title {
+    text-decoration: underline;
+    text-underline-offset: 0.16em;
+  }
+</style>

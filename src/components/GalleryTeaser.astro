@@ -1,0 +1,81 @@
+---
+/**
+ * GalleryTeaser — a short row of photographs from the newest report that
+ * has a gallery. Photos come from the `gallery` frontmatter field.
+ */
+import { Image } from "astro:assets";
+import { getReportsWithGallery, reportDate, reportHref } from "../lib/reports";
+
+const [zdroj] = await getReportsWithGallery();
+const fotky = (zdroj?.data.gallery ?? []).slice(0, 4);
+---
+
+{
+  zdroj && fotky.length > 0 && (
+    <section id="fotky" class="photos" aria-labelledby="photos-title">
+      <div class="container">
+        <div class="section-head">
+          <h2 id="photos-title">Fotogalerie</h2>
+          <a href="/galerie/">Celá galerie</a>
+        </div>
+
+        <ul class="photos__grid">
+          {fotky.map((foto) => (
+            <li>
+              <a href={reportHref(zdroj)}>
+                <Image src={foto.src} alt={foto.alt} width={640} sizes="(min-width: 64rem) 17rem, 50vw" />
+              </a>
+            </li>
+          ))}
+        </ul>
+
+        <p class="photos__note">
+          <a href={reportHref(zdroj)}>
+            {zdroj.data.tournament ?? zdroj.data.title}
+          </a>
+          , {reportDate(zdroj.data.date)}.
+        </p>
+      </div>
+    </section>
+  )
+}
+
+<style>
+  .photos {
+    padding-block: var(--space-9);
+  }
+
+  .photos__grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
+    list-style: none;
+    margin-top: var(--space-6);
+  }
+
+  @media (min-width: 48rem) {
+    .photos__grid {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: var(--space-4);
+    }
+  }
+
+  .photos__grid a {
+    display: block;
+    overflow: hidden;
+    border-radius: var(--radius);
+    background: var(--color-paper-2);
+  }
+
+  .photos__grid img {
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+  }
+
+  .photos__note {
+    margin-top: var(--space-4);
+    font-size: var(--step--1);
+    color: var(--color-muted);
+  }
+</style>

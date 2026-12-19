@@ -1,7 +1,9 @@
 ---
 /**
- * ThemeToggle — sun/moon toggle with auto-detect and localStorage persistence.
- * Cycles: auto → light → dark → auto
+ * ThemeToggle: cycles auto → light → dark → auto.
+ * The inline script in BaseLayout applies the stored mode before first paint
+ * and updates this button's label and aria-label. Without JavaScript the
+ * button is inert and the page stays light (the default).
  */
 ---
 
@@ -9,48 +11,41 @@
   id="theme-toggle"
   class="theme-toggle"
   type="button"
-  aria-label="Přepnout světlý/tmavý režim"
-  title="Přepnout světlý/tmavý režim"
+  data-theme-mode="auto"
+  aria-label="Motiv: auto. Přepnout na světlý."
 >
-  <span class="theme-toggle__icon theme-toggle__icon--light">☀️</span>
-  <span class="theme-toggle__icon theme-toggle__icon--dark">🌙</span>
-  <span class="theme-toggle__icon theme-toggle__icon--auto">🌗</span>
+  <span class="theme-toggle__label" data-theme-label>Auto</span>
 </button>
 
 <style>
   .theme-toggle {
-    background: none;
-    border: 1px solid var(--color-border, #e8e2d8);
-    border-radius: 0.4rem;
-    padding: 0.3rem 0.5rem;
-    cursor: pointer;
-    font-size: 1.1rem;
-    line-height: 1;
-    transition: background 0.2s, border-color 0.2s;
-    display: flex;
+    display: inline-flex;
     align-items: center;
     justify-content: center;
+    min-height: 2.25rem;
+    padding: var(--space-1) var(--space-3);
+    border: 1px solid var(--color-rule);
+    border-radius: var(--radius);
+    background: transparent;
+    color: var(--color-ink-soft);
+    font-family: var(--font-body);
+    font-size: var(--step--1);
+    line-height: 1;
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+      border-color 0.15s var(--ease),
+      color 0.15s var(--ease),
+      background-color 0.15s var(--ease);
   }
 
-  .theme-toggle:hover {
-    background: var(--color-hover-bg, rgba(0, 0, 0, 0.05));
+  .theme-toggle:hover,
+  .theme-toggle:focus-visible {
+    border-color: var(--color-ink);
+    color: var(--color-ink);
   }
 
-  .theme-toggle__icon {
-    display: none;
-  }
-
-  /* Show the correct icon based on active theme.
-     JS sets data-theme-mode on the button. */
-  [data-theme-mode="light"] .theme-toggle__icon--light {
-    display: inline;
-  }
-
-  [data-theme-mode="dark"] .theme-toggle__icon--dark {
-    display: inline;
-  }
-
-  [data-theme-mode="auto"] .theme-toggle__icon--auto {
-    display: inline;
+  .theme-toggle:active {
+    background: var(--color-paper-2);
   }
 </style>

@@ -1,0 +1,96 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import Nav from "../../components/Nav.astro";
+import Footer from "../../components/Footer.astro";
+
+const title = "O nás | Šachy Lysice";
+const description =
+  "Komunita šachistů z Lysic na Blanensku. Nejsme klub: hrajeme pro radost, setkání a dobré partie.";
+---
+
+<BaseLayout title={title} description={description}>
+  <Nav />
+
+  <main id="obsah">
+    <article>
+      <div class="container container--narrow">
+        <header class="page-head">
+          <h1>O&nbsp;nás</h1>
+          <p class="page-head__lede">
+            Komunita šachistů z&nbsp;Lysic na Blanensku.
+          </p>
+        </header>
+
+        <div class="prose about-body">
+          <p>
+            Měníme tichou „královskou hru“ v&nbsp;živou společenskou událost.
+            Nehoníme se za ELO body ani tituly, hrajeme pro čistou radost ze hry
+            a&nbsp;pohodová setkání se sousedy.
+          </p>
+
+          <p>
+            Mnozí z&nbsp;nás znají šachy hlavně z&nbsp;dětství. Možná tajně
+            obdivujeme mistry světa, ale ruku na srdce, kdo má dnes čas trénovat
+            hodiny denně? Náš cíl je jasný: profi klub nejsme a&nbsp;ani jím být
+            nechceme.
+          </p>
+
+          <p>
+            I&nbsp;tak vám ale naservírujeme kapku pravé turnajové atmosféry.
+            Zažijte ten pocit, kdy vedle sebe sedí několik dvojic, vnímáte jen
+            tikání šachových hodin a&nbsp;napětí by se dalo krájet. Je to úplně
+            jiný adrenalin než domácí partie u&nbsp;kuchyňského stolu!
+          </p>
+
+          <p>
+            <strong>Ničeho se nebojte a&nbsp;přijďte si zahrát.</strong>
+            A&nbsp;když dorazí ostřílení profíci? Tím lépe! Vyzveme je třeba na
+            napínavou simultánku: deset statečných amatérů proti jednomu
+            mistrovi.
+          </p>
+
+          <h2>Kdo k&nbsp;nám patří?</h2>
+          <p>
+            Úplně všichni. U&nbsp;našich stolů (a&nbsp;občas i&nbsp;přímo
+            v&nbsp;majestátních prostorách zámku!) s&nbsp;otevřenou náručí
+            vítáme:
+          </p>
+          <ul>
+            <li>
+              Zkušené matadory, kteří nás mohou inspirovat a&nbsp;něco naučit.
+            </li>
+            <li>
+              Nadšené amatéry, co si chtějí po práci prostě jen tak zahrát.
+            </li>
+            <li>
+              Zvědavé začátečníky, které teprve láká magie 64&nbsp;černobílých
+              polí.
+            </li>
+          </ul>
+
+          <div class="highlight-box">
+            <p>
+              <strong>
+                Pojďte s&nbsp;námi psát novou šachovou tradici v&nbsp;Lysicích.
+              </strong>
+            </p>
+          </div>
+
+          <p>
+            Kde nás najdete? Na turnajích v&nbsp;Lysickém Jablíčku a&nbsp;občas
+            i&nbsp;na zámku. Napište nám na
+            <a href="mailto:info@sachylysice.cz">info@sachylysice.cz</a>.
+          </p>
+        </div>
+      </div>
+    </article>
+  </main>
+
+  <Footer />
+</BaseLayout>
+
+<style>
+  .about-body {
+    padding-bottom: var(--space-9);
+  }
+</style>
