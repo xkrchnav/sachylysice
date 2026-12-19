@@ -592,6 +592,22 @@ const obrazekAbs = new URL(ogImage, Astro.site ?? site.url).href;
     border-radius: var(--radius);
   }
 
+  /* wide report photos: keep the full 16:9 frame in a two-up row */
+  .prose .gallery--landscape img {
+    aspect-ratio: 16 / 9;
+  }
+
+  /* upright report photos: never crop faces off, show the whole frame */
+  .prose .gallery--portraits {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+    align-items: start;
+  }
+
+  .prose .gallery--portraits img {
+    aspect-ratio: auto;
+    object-fit: contain;
+  }
+
   .prose .img-float-right {
     float: right;
     width: min(42%, 17rem);

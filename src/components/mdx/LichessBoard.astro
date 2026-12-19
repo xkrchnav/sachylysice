@@ -1,0 +1,202 @@
+---
+/**
+ * LichessBoard — official lichess.org iframe embeds for tournament reports.
+ *
+ * Whole game (replay with moves and navigation):
+ *   <LichessBoard game="qggIXnwd" caption="4. kolo: …" />
+ *   <LichessBoard game="https://lichess.org/qggIXnwd/white" />
+ *
+ * Analysis board from a position (Stockfish, opening explorer, tablebase):
+ *   <LichessBoard fen="rnbqkbnr/… w KQkq - 0 1" color="white" caption="…" />
+ *
+ * Pass exactly one of `game` / `fen`. `color` is optional.
+ * The embed loads from lichess.org; a plain link to the full board is always
+ * rendered next to the caption so it also works without (or with blocked) JS.
+ */
+type Color = "white" | "black";
+
+interface Props {
+  /** Lichess game id (8 characters) or a lichess game URL. */
+  game?: string;
+  /** Position in FEN notation, e.g. from lichess → FEN & PGN. */
+  fen?: string;
+  /** Board orientation. Defaults to the colour in a game URL, otherwise white. */
+  color?: Color;
+  /** Caption under the board. Also used as the iframe's accessible title. */
+  caption?: string;
+  /** Explicit iframe title, if the caption is not descriptive enough. */
+  label?: string;
+}
+
+const { game, fen, color, caption, label } = Astro.props;
+
+const GAME_ID = /^([A-Za-z0-9]{8})$/;
+const GAME_URL =
+  /^https?:\/\/(?:www\.)?lichess\.org\/(?:embed\/game\/)?([A-Za-z0-9]{8})(?:\/(white|black))?\/?(?:[?#].*)?$/;
+const CASTLING = /^(?:-|K?Q?k?q?)$/;
+const EN_PASSANT = /^(?:-|[a-h][36])$/;
+
+if ((game && fen) || (!game && !fen)) {
+  throw new Error(
+    "LichessBoard: zadejte právě jeden z propů `game` (id nebo URL partie) a `fen` (pozice v FEN).",
+  );
+}
+
+if (color !== undefined && color !== "white" && color !== "black") {
+  throw new Error(`LichessBoard: neznámá hodnota color="${color}" – čekám "white" nebo "black".`);
+}
+
+let kind: "game" | "analysis";
+let embedSrc: string;
+let openHref: string;
+let openLabel: string;
+let defaultTitle = "Interaktivní šachovnice na Lichess";
+
+const EMBED_QUERY = "theme=brown&bg=system";
+
+if (game) {
+  kind = "game";
+
+  const trimmed = game.trim();
+  const match = GAME_ID.exec(trimmed) ?? GAME_URL.exec(trimmed);
+  if (!match) {
+    throw new Error(
+      `LichessBoard: z "${trimmed}" nejde přečíst id partie. Použijte id (např. qggIXnwd) nebo odkaz typu https://lichess.org/qggIXnwd/white.`,
+    );
+  }
+
+  const id = match[1];
+  const urlColor = match[2] === "white" || match[2] === "black" ? (match[2] as Color) : undefined;
+  const orientation: Color = color ?? urlColor ?? "white";
+
+  embedSrc = `https://lichess.org/embed/game/${id}/${orientation}?${EMBED_QUERY}`;
+  openHref = `https://lichess.org/${id}/${orientation}`;
+  openLabel = "Otevřít partii na Lichess";
+  defaultTitle = "Přehrávač šachové partie na Lichess";
+} else {
+  kind = "analysis";
+
+  // Accept spaces (normal FEN), underscores (as used in lichess URLs) and
+  // accidental line breaks from wrapping.
+  const raw = (fen ?? "").trim().replace(/\s+/g, " ").replaceAll("_", " ");
+  const parts = raw.split(" ");
+  const placement = parts[0];
+  const turn = parts[1];
+  const castling = parts[2];
+  const enPassant = parts[3];
+
+  const validPlacement =
+    placement.split("/").length === 8 &&
+    placement.split("/").every((row) => {
+      if (!/^[pnbrqkPNBRQK1-8]+$/.test(row)) return false;
+      const squares = [...row].reduce(
+        (sum, char) => sum + (char >= "1" && char <= "8" ? Number(char) : 1),
+        0,
+      );
+      return squares === 8;
+    });
+
+  const validTail =
+    (parts.length === 4 || parts.length === 6) &&
+    /^[wb]$/.test(turn ?? "") &&
+    castling !== undefined &&
+    castling.length > 0 &&
+    CASTLING.test(castling) &&
+    EN_PASSANT.test(enPassant ?? "") &&
+    (parts.length === 4 || (/^\d+$/.test(parts[4] ?? "") && /^\d+$/.test(parts[5] ?? "")));
+
+  if (!validPlacement || !validTail) {
+    throw new Error(
+      `LichessBoard: "fen" není platná FEN pozice (očekávám 4 nebo 6 polí, např. "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1").`,
+    );
+  }
+
+  const normalized = parts.length === 4 ? `${raw} 0 1` : raw;
+  // Same shape as lichess's own links: spaces become underscores, the rest
+  // (slashes etc.) stays readable. FEN uses only URL-safe characters.
+  const fenParam = encodeURI(normalized.replaceAll(" ", "_"));
+
+  embedSrc = `https://lichess.org/embed/analysis?fen=${fenParam}&${EMBED_QUERY}${
+    color ? `&color=${color}` : ""
+  }`;
+  openHref = `https://lichess.org/analysis/standard/${fenParam}${color ? `?color=${color}` : ""}`;
+  openLabel = "Otevřít analýzu na Lichess";
+  defaultTitle = "Analýza šachové pozice na Lichess";
+}
+
+const frameTitle = label ?? (caption ? `${caption} – ${defaultTitle}` : defaultTitle);
+---
+
+<figure class={`lichess-embed lichess-embed--${kind}`}>
+  <div class="lichess-embed__frame">
+    <iframe src={embedSrc} title={frameTitle} loading="lazy" allowfullscreen></iframe>
+  </div>
+  <figcaption class="lichess-embed__caption">
+    {caption && <span>{caption}</span>}
+    <a
+      class="lichess-embed__open"
+      href={openHref}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label={`${openLabel} (otevře se v novém okně)`}>{openLabel}</a
+    >
+  </figcaption>
+</figure>
+
+<style>
+  .lichess-embed {
+    margin-block: var(--space-6);
+  }
+
+  .lichess-embed__frame {
+    overflow: hidden;
+    background: var(--color-paper-2);
+    border: 1px solid var(--color-rule);
+    border-radius: var(--radius);
+  }
+
+  .lichess-embed__frame iframe {
+    display: block;
+    width: 100%;
+    border: 0;
+  }
+
+  /* Official lichess proportions for the game replay. */
+  .lichess-embed--game iframe {
+    aspect-ratio: 10 / 11;
+    /* On a 375px phone the replay needs a little more than its aspect ratio. */
+    min-height: 24rem;
+  }
+
+  /*
+   * The embedded analysis board is a fixed-layout app: at the report's 44rem
+   * column it needs about 39rem to show the board, engine and FEN/PGN fields
+   * without an inner scrollbar. On phones the board stays fully visible; the
+   * lower panels scroll inside the frame (lichess sizes them against the
+   * viewport height, so there is no height that removes that scroll there).
+   */
+  .lichess-embed--analysis iframe {
+    height: 39rem;
+  }
+
+  .lichess-embed__caption {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: var(--space-1) var(--space-4);
+    margin-top: var(--space-2);
+    font-size: var(--step--1);
+    line-height: 1.45;
+    color: var(--color-muted);
+  }
+
+  .lichess-embed__open {
+    margin-left: auto;
+  }
+
+  .lichess-embed__open:hover,
+  .lichess-embed__open:focus-visible {
+    text-decoration-thickness: 2px;
+  }
+</style>

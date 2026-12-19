@@ -3,14 +3,27 @@
  * Gallery — responsive image grid with lightbox support.
  * Usage in MDX: <Gallery images={[{src, alt, caption}]} />
  * Or wrap <figure> children for manual composition.
+ *
+ * `variant="landscape"` keeps 16:9 photos whole; `variant="portraits"`
+ * lets upright photos keep their natural ratio instead of cropping them
+ * into a 4:3 thumbnail. Without a variant the original 4:3 grid applies.
  */
 interface Props {
   label?: string;
+  variant?: "landscape" | "portraits";
 }
 
-const { label = 'Fotogalerie' } = Astro.props;
+const { label = 'Fotogalerie', variant } = Astro.props;
 ---
 
-<div class="gallery" role="group" aria-label={label}>
+<div
+  class:list={[
+    "gallery",
+    variant === "landscape" && "gallery--landscape",
+    variant === "portraits" && "gallery--portraits",
+  ]}
+  role="group"
+  aria-label={label}
+>
   <slot />
 </div>

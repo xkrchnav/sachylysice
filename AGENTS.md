@@ -117,6 +117,7 @@ sachylysice/
     │       ├── Gallery.astro     <Gallery label="…">figure…</Gallery>
     │       ├── Lightbox.astro    click-to-zoom for report images (the only per-page JS)
     │       ├── HighlightBox.astro
+    │       ├── LichessBoard.astro  official lichess game replay / analysis iframe
     │       └── ResultsTable.astro
     ├── content/
     │   ├── reports/              ← drop a new tournament report here (.md/.mdx)
@@ -212,6 +213,62 @@ import foto from "../../assets/images/jarni/IMG_20260412_105405210_HDR.jpg";
   <Image src={foto} alt="…" width={900} />
 </figure>
 ```
+
+### Interactive Lichess boards (optional, for especially interesting games)
+
+`src/components/mdx/LichessBoard.astro` embeds an official lichess.org board
+without any new site JavaScript or API key. Import it next to the other MDX
+helpers and pass **exactly one** of `game` or `fen`:
+
+```mdx
+import LichessBoard from "../../components/mdx/LichessBoard.astro";
+
+{/* Whole game: lichess move replay with player names, result and navigation */}
+<LichessBoard
+  game="qggIXnwd"
+  caption="4. kolo: Zdeněk L. ml. vs Jozef K. – celá partie k přehrání."
+/>
+
+{/* A single position: full analysis board with Stockfish, opening explorer
+    and tablebase. Visitors can try their own moves. */}
+<LichessBoard
+  fen="r1bqkb1r/pp2pppp/2np1n2/6B1/3NP3/2N5/PPP2PPP/R2QKB1R b KQkq - 1 6"
+  color="black"
+  caption="Klíčová pozice: co byste hráli vy?"
+/>
+```
+
+| Prop | Required | Notes |
+| --- | --- | --- |
+| `game` | one of these | 8-character lichess game id (`qggIXnwd`) or a game URL (`https://lichess.org/qggIXnwd/white`; the URL's colour sets the default orientation). |
+| `fen` | one of these | Position in FEN, with spaces or underscores, 4 or 6 fields. Underscores are also accepted. |
+| `color` | no | `white` or `black`; board orientation. Defaults to the URL's colour for a game, side to move for a FEN. |
+| `caption` | recommended | Short Czech caption under the board; also the iframe's accessible name. |
+| `label` | no | Override the iframe's accessible title when the caption alone would be unclear. |
+
+- **`game`** = the whole game: embedded lichess PGN viewer (moves, players,
+  navigation). It does **not** run an engine; the "Otevřít partii na Lichess"
+  link under the board goes to the full analysis page.
+- **`fen`** = a position from the game (or a puzzle): the fully featured
+  lichess analysis board with Stockfish evaluation, opening explorer and
+  tablebase. This is the mode where visitors can play alternatives and see
+  whether they would win or draw. Get the FEN from lichess: open the game,
+  click *Analysis board*, then *FEN & PGN* → copy the FEN.
+- The embedded analysis board accepts only a position, **not** a PGN move
+  history (as of December 2026, see
+  [lichess-org/lila#17926](https://github.com/lichess-org/lila/issues/17926)). So a full game
+  needs `game`; a "what would you play here?" moment needs `fen`.
+- A report can use either mode several times, but use them selectively for
+  games/moments that deserve it. Don't embed every game in a results table.
+- Both modes load the iframe lazily from `lichess.org` (third-party content;
+  the visitor's browser contacts lichess) and always render a plain link to
+  the full board as a fallback for blocked embeds. Appearance is
+  `theme=brown&bg=system`, so it follows the visitor's OS colour scheme rather
+  than the site's manual theme toggle. No site-side script is added.
+- Sizes are handled by the component: game replay = 10:11 (official lichess
+  ratio) with a 24rem minimum; analysis = 39rem tall so the whole board,
+  engine and FEN/PGN fields fit at the report's 44rem column. On phones the
+  board stays fully visible and lichess's lower panels scroll inside the frame.
 
 Rules for report bodies:
 
