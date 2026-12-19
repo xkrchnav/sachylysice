@@ -1,40 +1,75 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
 import Nav from "../components/Nav.astro";
-import Hero from "../components/Hero.astro";
+import TournamentHero from "../components/TournamentHero.astro";
+import LatestReport from "../components/LatestReport.astro";
+import GalleryTeaser from "../components/GalleryTeaser.astro";
 import AboutSection from "../components/AboutSection.astro";
-import UpcomingEvents from "../components/UpcomingEvents.astro";
-import KronikaTeasers from "../components/KronikaTeasers.astro";
-import NewsletterSection from "../components/NewsletterSection.astro";
 import Footer from "../components/Footer.astro";
-import { turnaj } from "../data/turnaj";
-import {
-  organizaceSchema,
-  webSchema,
-  turnajSchema,
-  breadcrumbSchema,
-} from "../lib/schema";
+import { getNextTournament } from "../lib/tournaments";
+import { getLatestReport } from "../lib/reports";
+import { site } from "../lib/site";
+import { organizaceSchema, webSchema } from "../lib/schema";
 
-const title = "Šachy Lysice – šachový turnaj 12. 12. 2026 pro každého";
-const description =
-  "Sousedské šachy v Lysicích na Blanensku. Turnaj pro začátečníky i matadory 12. 12. 2026 v Lysickém Jablíčku, vstup zdarma. Hrajeme pro radost.";
+const turnaj = await getNextTournament();
+const posledniReport = await getLatestReport();
+
+const title = turnaj
+  ? `${turnaj.data.title} | Šachy Lysice`
+  : "Šachy Lysice | šachový turnaj pro každého";
+
+const description = turnaj
+  ? `${turnaj.data.dateNote}. ${turnaj.data.lead}`
+  : (posledniReport?.data.intro ?? site.popis);
+
+const ogImage = turnaj?.data.image?.src ?? "/og/sachylysice.jpg";
 ---
 
 <BaseLayout
   title={title}
   description={description}
-  ogImage={turnaj.obrazek}
-  jsonLd={[organizaceSchema, webSchema, turnajSchema, breadcrumbSchema]}
+  ogImage={ogImage}
+  jsonLd={[organizaceSchema, webSchema]}
 >
   <Nav />
 
-  <main>
-    <Hero />
+  <main id="obsah">
+    {
+      turnaj ? (
+        <TournamentHero turnaj={turnaj} />
+      ) : (
+        <section class="fallback">
+          <div class="container">
+            <h1>Šachy Lysice</h1>
+            <p>{site.popis}</p>
+            <p><a href="/reporty/">Reporty z turnajů</a></p>
+          </div>
+        </section>
+      )
+    }
+
+    <LatestReport />
+    <GalleryTeaser />
     <AboutSection />
-    <UpcomingEvents />
-    <KronikaTeasers />
   </main>
 
-  <NewsletterSection />
   <Footer />
 </BaseLayout>
+
+<style>
+  .fallback {
+    padding-block: var(--space-7) 0;
+  }
+
+  .fallback h1 {
+    font-size: var(--step-4);
+    line-height: 0.98;
+    letter-spacing: -0.025em;
+  }
+
+  .fallback p {
+    margin-top: var(--space-4);
+    font-size: var(--step-1);
+    color: var(--color-ink-soft);
+  }
+</style>

@@ -1,0 +1,147 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import Nav from "../../components/Nav.astro";
+import Footer from "../../components/Footer.astro";
+import { Image } from "astro:assets";
+import { coverOf, getReports, reportDate, reportHref } from "../../lib/reports";
+
+const reports = await getReports();
+
+const title = "Reporty | Šachy Lysice";
+const description =
+  "Reportáže a ohlédnutí za šachovými turnaji v Lysicích: výsledky, fotky a příběhy od šachovnice.";
+---
+
+<BaseLayout title={title} description={description}>
+  <Nav />
+
+  <main id="obsah">
+    <div class="container">
+      <header class="page-head">
+        <h1>Reporty</h1>
+        <p class="page-head__lede">
+          Každý turnaj má svůj příběh. Tady jsou všechny, od toho nejnovějšího.
+        </p>
+      </header>
+
+      {
+        reports.length > 0 ? (
+          <div class="archive">
+            {reports.map((report) => {
+              const cover = coverOf(report);
+
+              return (
+                <article
+                  class:list={["archive__item", { "archive__item--text": !cover }]}
+                >
+                  {cover && (
+                    <a
+                      class="archive__media"
+                      href={reportHref(report)}
+                      tabindex="-1"
+                      aria-hidden="true"
+                    >
+                      <Image src={cover} alt="" width={560} />
+                    </a>
+                  )}
+
+                  <div class="archive__body">
+                    <time
+                      class="archive__date"
+                      datetime={report.data.date.toISOString().slice(0, 10)}
+                    >
+                      {reportDate(report.data.date)}
+                    </time>
+                    <h2 class="archive__title">
+                      <a href={reportHref(report)}>{report.data.title}</a>
+                    </h2>
+                    <p class="archive__intro">{report.data.intro}</p>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        ) : (
+          <p>Zatím tu žádný report není. Ten první se právě připravuje.</p>
+        )
+      }
+    </div>
+  </main>
+
+  <Footer />
+</BaseLayout>
+
+<style>
+  .archive {
+    border-top: 1px solid var(--color-rule);
+    padding-bottom: var(--space-8);
+  }
+
+  .archive__item {
+    display: grid;
+    gap: var(--space-5);
+    padding-block: var(--space-6);
+    border-bottom: 1px solid var(--color-rule);
+  }
+
+  @media (min-width: 48rem) {
+    .archive__item {
+      grid-template-columns: minmax(0, 18rem) minmax(0, 1fr);
+      gap: var(--space-6);
+      align-items: start;
+    }
+
+    .archive__item--text {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  .archive__media {
+    display: block;
+    overflow: hidden;
+    border-radius: var(--radius);
+    background: var(--color-paper-2);
+  }
+
+  .archive__media img {
+    width: 100%;
+    aspect-ratio: 3 / 2;
+    object-fit: cover;
+  }
+
+  .archive__body {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-2);
+  }
+
+  .archive__date {
+    font-size: var(--step--1);
+    color: var(--color-muted);
+  }
+
+  .archive__title {
+    font-size: var(--step-2);
+    line-height: 1.1;
+  }
+
+  .archive__title a {
+    color: var(--color-ink);
+    text-decoration: none;
+  }
+
+  .archive__title a:hover,
+  .archive__title a:focus-visible {
+    color: var(--color-green);
+    text-decoration: underline;
+    text-underline-offset: 0.14em;
+    text-decoration-thickness: 1px;
+  }
+
+  .archive__intro {
+    max-width: 50ch;
+    line-height: 1.55;
+    color: var(--color-ink-soft);
+  }
+</style>

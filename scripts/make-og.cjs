@@ -1,11 +1,9 @@
-
-// Generuje OG obrázky 1200x630 (sociální sítě, Google) z fotografií v src/assets.
+// Generuje OG obrázek 1200x630 (sociální sítě, Google) z fotografie v src/assets.
 // Spuštění: node scripts/make-og.cjs
 const sharp = require('sharp');
 const fs = require('fs');
 
 const jobs = [
-  ['src/assets/images/gallery01/da165b68_original.jpg', 'public/og/turnaj-2026.jpg'],
   ['src/assets/images/gallery02/dc1a212c_original.jpg', 'public/og/sachylysice.jpg'],
 ];
 

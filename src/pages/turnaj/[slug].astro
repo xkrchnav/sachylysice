@@ -1,0 +1,243 @@
+---
+import { getCollection } from "astro:content";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import Nav from "../../components/Nav.astro";
+import Footer from "../../components/Footer.astro";
+import { Image } from "astro:assets";
+import { tournamentDate } from "../../lib/tournaments";
+import { eventSchema } from "../../lib/schema";
+
+export async function getStaticPaths() {
+  const turnaje = await getCollection("tournaments");
+  return turnaje.map((entry) => ({
+    params: { slug: entry.id },
+    props: { turnaj: entry },
+  }));
+}
+
+const { turnaj } = Astro.props;
+const data = turnaj.data;
+const datum = data.date;
+
+const title = `${data.title} | Šachy Lysice`;
+const description = `${data.dateNote}. ${data.lead}`;
+const mapaUrl = `https://mapy.com/cs/turisticka?q=${encodeURIComponent(data.address)}`;
+
+const fakta = [
+  { popis: "Místo", hodnota: data.venue },
+  { popis: "Adresa", hodnota: data.address },
+  data.entry ? { popis: "Vstup", hodnota: data.entry } : null,
+  data.capacity ? { popis: "Kapacita", hodnota: data.capacity } : null,
+  data.tempo ? { popis: "Tempo", hodnota: data.tempo } : null,
+  data.system ? { popis: "Systém", hodnota: data.system } : null,
+].filter((polozka) => polozka !== null);
+
+const schema = eventSchema(turnaj);
+---
+
+<BaseLayout
+  title={title}
+  description={description}
+  ogImage={data.image?.src}
+  ogType="event"
+  jsonLd={schema ? [schema] : []}
+>
+  <Nav />
+
+  <main id="obsah">
+    <article>
+      <header class="t-head">
+        <div class="container">
+          <h1 class="t-head__title">{data.title}</h1>
+
+          <div class="t-head__when">
+            {
+              datum ? (
+                <time datetime={datum.toISOString().slice(0, 10)}>
+                  <mark class="mark">{tournamentDate(datum)}</mark>
+                </time>
+              ) : (
+                <mark class="mark">{data.dateNote}</mark>
+              )
+            }
+            {data.time && <span class="t-head__time">{data.time}</span>}
+            <span class="t-head__lead">{data.lead}</span>
+          </div>
+
+          <div class="t-head__actions">
+            <a class="btn btn--primary" href={data.ctaHref}>{data.ctaLabel}</a>
+            <a
+              class="btn btn--text"
+              href={mapaUrl}
+              rel="noopener noreferrer"
+              target="_blank"
+            >
+              Zobrazit na mapě
+            </a>
+          </div>
+        </div>
+      </header>
+
+      {
+        data.image && (
+          <div class="container">
+            <figure class="t-figure">
+              <Image
+                src={data.image}
+                alt={data.imageAlt}
+                width={1600}
+                loading="eager"
+                fetchpriority="high"
+              />
+              {data.imageCaption && <figcaption>{data.imageCaption}</figcaption>}
+            </figure>
+          </div>
+        )
+      }
+
+      <div class="container container--narrow">
+        <div class="prose t-body">
+          <h2>Kdy, kde a jak se hraje</h2>
+
+          <dl class="facts">
+            {
+              fakta.map((polozka) => (
+                <div class="facts__row">
+                  <dt>{polozka.popis}</dt>
+                  <dd>{polozka.hodnota}</dd>
+                </div>
+              ))
+            }
+          </dl>
+
+          <h2>Co si vzít s sebou</h2>
+          <ul>
+            <li>
+              <strong>Šachovnici</strong>: pár svých máme, ale kdyby nás přišlo
+              víc, nemusela by vyjít na každého.
+            </li>
+            <li>
+              <strong>Digitální hodiny</strong>, případně mobil s šachovou
+              aplikací. Čas budeme odpočítávat přes něj.
+            </li>
+            <li>
+              <strong>Vlastní občerstvení</strong>: kdo chce, přinese si, na co
+              má chuť. Pár minerálek zajistíme.
+            </li>
+          </ul>
+
+          <h2>Pro koho to je</h2>
+          <p>
+            Pro úplně všechny. Nejsme šachový klub a ani jím být nechceme,
+            nesháníme ELO body a neřešíme tabulky svazů. U našich stolů sedají
+            zkušení matadoři, nadšení amatéři, kteří si chtějí po práci jen tak
+            zahrát, i úplní začátečníci.
+          </p>
+
+          <h2>Minulé turnaje</h2>
+          <p>
+            Ohlédněte se za předchozími turnaji. V reportech najdete výsledky,
+            fotky i příběhy od šachovnice.
+          </p>
+          <p><a href="/reporty/">Reporty z minulých turnajů</a></p>
+        </div>
+      </div>
+    </article>
+  </main>
+
+  <Footer />
+</BaseLayout>
+
+<style>
+  .t-head {
+    padding-block: var(--space-6) var(--space-6);
+  }
+
+  .t-head__title {
+    font-size: var(--step-4);
+    line-height: 0.98;
+    letter-spacing: -0.025em;
+  }
+
+  .t-head__when {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-3);
+    margin-top: var(--space-5);
+  }
+
+  .t-head__when .mark {
+    font-weight: 600;
+  }
+
+  .t-head__time {
+    font-size: var(--step--1);
+    color: var(--color-muted);
+  }
+
+  .t-head__lead {
+    max-width: 38ch;
+    font-size: var(--step-1);
+    line-height: 1.4;
+    color: var(--color-ink-soft);
+  }
+
+  .t-head__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-5);
+    margin-top: var(--space-5);
+  }
+
+  .t-figure {
+    margin-top: var(--space-2);
+  }
+
+  .t-figure img {
+    width: 100%;
+    aspect-ratio: 12 / 5;
+    object-fit: cover;
+    border-radius: var(--radius);
+  }
+
+  .t-figure figcaption {
+    margin-top: var(--space-2);
+    font-size: var(--step--1);
+    color: var(--color-muted);
+  }
+
+  .t-body {
+    padding-block: var(--space-8) var(--space-9);
+  }
+
+  .facts {
+    display: grid;
+    border-top: 1px solid var(--color-rule);
+  }
+
+  .facts__row {
+    display: grid;
+    gap: var(--space-1);
+    padding-block: var(--space-3);
+    border-bottom: 1px solid var(--color-rule);
+  }
+
+  @media (min-width: 34rem) {
+    .facts__row {
+      grid-template-columns: 9rem minmax(0, 1fr);
+      gap: var(--space-4);
+    }
+  }
+
+  .facts dt {
+    font-size: var(--step--1);
+    color: var(--color-muted);
+  }
+
+  .facts dd {
+    font-weight: 500;
+    color: var(--color-ink);
+  }
+</style>

@@ -1,0 +1,140 @@
+---
+/**
+ * TournamentHero — the next tournament, set like the lead story of a paper:
+ * a headline, one highlighted date and one action, then the photograph.
+ * Data comes from src/content/tournaments/*.json (see AGENTS.md §5.2).
+ */
+import { Image } from "astro:assets";
+import type { Tournament } from "../lib/tournaments";
+import { tournamentHref, tournamentDate } from "../lib/tournaments";
+
+interface Props {
+  turnaj: Tournament;
+}
+
+const { turnaj } = Astro.props;
+const data = turnaj.data;
+const datum = data.date;
+const podrobnosti = data.secondaryCtaHref ?? tournamentHref(turnaj);
+---
+
+<section class="hero" aria-labelledby="hero-title">
+  <div class="container hero__top">
+    <h1 id="hero-title" class="hero__title">{data.title}</h1>
+
+    <div class="hero__aside">
+      <p class="hero__when">
+        {
+          datum ? (
+            <time datetime={datum.toISOString().slice(0, 10)}>
+              <mark class="mark">{tournamentDate(datum)}</mark>
+            </time>
+          ) : (
+            <mark class="mark">{data.dateNote}</mark>
+          )
+        }
+        <span class="hero__lead">{data.lead}</span>
+      </p>
+
+      <div class="hero__actions">
+        <a class="btn btn--primary" href={data.ctaHref}>{data.ctaLabel}</a>
+        <a class="btn btn--text" href={podrobnosti}>
+          {data.secondaryCtaLabel ?? "Podrobnosti o turnaji"}
+        </a>
+      </div>
+    </div>
+  </div>
+
+  {
+    data.image && (
+      <div class="container">
+        <figure class="hero__figure">
+          <Image
+            src={data.image}
+            alt={data.imageAlt}
+            width={1600}
+            loading="eager"
+            fetchpriority="high"
+          />
+          {data.imageCaption && <figcaption>{data.imageCaption}</figcaption>}
+        </figure>
+      </div>
+    )
+  }
+</section>
+
+<style>
+  .hero {
+    padding-block: var(--space-6) 0;
+  }
+
+  .hero__top {
+    display: grid;
+    gap: var(--space-5);
+  }
+
+  @media (min-width: 60rem) {
+    .hero__top {
+      grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+      gap: var(--space-7);
+      align-items: end;
+    }
+  }
+
+  .hero__title {
+    font-size: var(--step-4);
+    line-height: 0.98;
+    letter-spacing: -0.025em;
+    font-weight: 500;
+  }
+
+  .hero__aside {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-4);
+  }
+
+  .hero__when {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-3);
+  }
+
+  .hero__when .mark {
+    font-weight: 600;
+  }
+
+  .hero__lead {
+    max-width: 32ch;
+    font-size: var(--step-1);
+    line-height: 1.4;
+    color: var(--color-ink-soft);
+  }
+
+  .hero__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-5);
+    margin-top: var(--space-1);
+  }
+
+  .hero__figure {
+    margin-top: var(--space-7);
+  }
+
+  .hero__figure img {
+    width: 100%;
+    aspect-ratio: 12 / 5;
+    object-fit: cover;
+    border-radius: var(--radius);
+  }
+
+  .hero__figure figcaption {
+    margin-top: var(--space-2);
+    font-size: var(--step--1);
+    color: var(--color-muted);
+  }
+</style>

@@ -1,38 +1,160 @@
 ---
+import { Image } from "astro:assets";
+import logo from "../assets/images/logo.png";
 import ThemeToggle from "./ThemeToggle.astro";
 
-const isHome = Astro.url.pathname === "/";
+const cesta = Astro.url.pathname;
+
+const odkazy = [
+  { href: "/reporty/", label: "Reporty", aktivni: cesta.startsWith("/reporty/") },
+  { href: "/galerie/", label: "Galerie", aktivni: cesta.startsWith("/galerie/") },
+  { href: "/o-nas/", label: "O nás", aktivni: cesta.startsWith("/o-nas/") },
+  { href: "#kontakt", label: "Kontakt", aktivni: false },
+];
 ---
 
-<nav class="site-nav" aria-label="Hlavní navigace">
-  <div class="container site-nav__inner">
-    <a href="/" class="site-nav__brand">♟ Šachy Lysice</a>
-    <div class="site-nav__right">
-      <ul class="site-nav__links">
-        {
-          isHome ? (
-            <li>
-              <a href="#akce">Akce</a>
-            </li>
-          ) : (
-            <li>
-              <a href="/#akce">Akce</a>
-            </li>
-          )
-        }
-        <li><a href="/predvanocni-sachovy-turnaj-2026/">Turnaj</a></li>
-        <li><a href="/kronika/">Kronika</a></li>
-        <li><a href={isHome ? "#kontakt" : "/#kontakt"}>Kontakt</a></li>
-      </ul>
+<a class="skip" href="#obsah">Přeskočit na obsah</a>
+
+<header class="site-head">
+  <div class="container site-head__inner">
+    <a class="brand" href="/" aria-label="Šachy Lysice, úvod">
+      <Image
+        src={logo}
+        alt=""
+        height={44}
+        densities={[1, 2]}
+        class="brand__logo"
+        loading="eager"
+      />
+      <span class="brand__name">Šachy Lysice</span>
+    </a>
+
+    <div class="site-head__right">
+      <nav aria-label="Hlavní navigace">
+        <ul class="site-nav">
+          {
+            odkazy.map((odkaz) => (
+              <li>
+                <a
+                  href={odkaz.href}
+                  class:list={["site-nav__link", { "is-active": odkaz.aktivni }]}
+                  aria-current={odkaz.aktivni ? "page" : undefined}
+                >
+                  {odkaz.label}
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </nav>
       <ThemeToggle />
     </div>
   </div>
-</nav>
+</header>
 
 <style>
-  .site-nav__right {
+  .site-head {
+    background: var(--color-paper);
+  }
+
+  .site-head__inner {
     display: flex;
     align-items: center;
-    gap: 1rem;
+    justify-content: space-between;
+    gap: var(--space-3) var(--space-6);
+    flex-wrap: wrap;
+    padding-block: var(--space-4);
+  }
+
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-3);
+    color: var(--color-ink);
+    text-decoration: none;
+  }
+
+  .brand:hover .brand__name {
+    text-decoration: underline;
+    text-underline-offset: 0.16em;
+  }
+
+  /* The town crest (two chess pieces, a book and a crescent) from logo.png,
+     kept small so the wordmark stays the name. Decorative next to the text. */
+  .brand__logo {
+    height: 2.75rem;
+    width: auto;
+    flex: none;
+  }
+
+  .site-head__right {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-4);
+  }
+
+  .brand__name {
+    font-family: var(--font-display);
+    font-size: 1.45rem;
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: -0.015em;
+  }
+
+  .site-nav {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-6);
+    list-style: none;
+  }
+
+  .site-nav__link {
+    display: inline-block;
+    padding-block: var(--space-2);
+    font-size: 0.975rem;
+    color: var(--color-ink-soft);
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  .site-nav__link:hover,
+  .site-nav__link:focus-visible {
+    color: var(--color-ink);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+    text-decoration-thickness: 1px;
+  }
+
+  .site-nav__link.is-active {
+    color: var(--color-ink);
+    font-weight: 600;
+    text-decoration: underline;
+    text-decoration-color: var(--color-yellow);
+    text-decoration-thickness: 3px;
+    text-underline-offset: 0.38em;
+  }
+
+  @media (max-width: 34rem) {
+    .site-head__inner {
+      padding-block: var(--space-3);
+    }
+
+    .brand__logo {
+      height: 2.25rem;
+    }
+
+    .brand__name {
+      font-size: 1.25rem;
+    }
+
+    .site-nav {
+      gap: var(--space-1) var(--space-5);
+    }
+
+    .site-nav__link {
+      font-size: 0.925rem;
+    }
   }
 </style>

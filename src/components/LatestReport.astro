@@ -1,0 +1,219 @@
+---
+/**
+ * LatestReport — the newest tournament report, set as the homepage feature.
+ * Ordering comes from `date` in the report frontmatter, so a new Markdown
+ * file in src/content/reports/ shows up here automatically.
+ */
+import { Image } from "astro:assets";
+import { coverOf, getReports, reportDate, reportHref } from "../lib/reports";
+
+const reports = await getReports();
+const [latest, ...starsi] = reports;
+const dalsi = starsi.slice(0, 3);
+const cover = latest ? coverOf(latest) : undefined;
+---
+
+<section id="report" class="latest" aria-labelledby="latest-title">
+  <div class="container">
+    <div class="section-head">
+      <h2 id="latest-title">Poslední report</h2>
+      <a href="/reporty/">Všechny reporty</a>
+    </div>
+
+    {
+      latest ? (
+        <article class:list={["story", { "story--text": !cover }]}>
+          {cover && (
+            <a
+              class="story__media"
+              href={reportHref(latest)}
+              tabindex="-1"
+              aria-hidden="true"
+            >
+              <Image src={cover} alt="" width={1100} />
+            </a>
+          )}
+
+          <div class="story__body">
+            <time
+              class="story__date"
+              datetime={latest.data.date.toISOString().slice(0, 10)}
+            >
+              {reportDate(latest.data.date)}
+            </time>
+
+            <h3 class="story__title">
+              <a href={reportHref(latest)}>{latest.data.title}</a>
+            </h3>
+
+            <p class="story__intro">{latest.data.intro}</p>
+
+            <a class="story__more" href={reportHref(latest)}>
+              Číst report
+            </a>
+          </div>
+        </article>
+      ) : (
+        <p class="latest__empty">
+          Report z&nbsp;posledního turnaje právě připravujeme. Zatím se podívejte
+          na <a href="/galerie/">fotogalerii</a>.
+        </p>
+      )
+    }
+
+    {
+      dalsi.length > 0 && (
+        <ul class="older" aria-label="Starší reporty">
+          {dalsi.map((report) => (
+            <li>
+              <a href={reportHref(report)}>
+                <span class="older__title">{report.data.title}</span>
+                <time datetime={report.data.date.toISOString().slice(0, 10)}>
+                  {reportDate(report.data.date)}
+                </time>
+              </a>
+            </li>
+          ))}
+        </ul>
+      )
+    }
+  </div>
+</section>
+
+<style>
+  .latest {
+    padding-block: var(--space-9) 0;
+  }
+
+  .story {
+    display: grid;
+    gap: var(--space-6);
+    padding-top: var(--space-6);
+  }
+
+  @media (min-width: 52rem) {
+    .story {
+      grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+      gap: var(--space-7);
+      align-items: start;
+    }
+
+    .story--text {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .story--text .story__body {
+      max-width: 46rem;
+    }
+  }
+
+  .story__media {
+    display: block;
+    overflow: hidden;
+    border-radius: var(--radius);
+    background: var(--color-paper-2);
+  }
+
+  .story__media img {
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+  }
+
+  .story__body {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-3);
+  }
+
+  .story__date {
+    font-size: var(--step--1);
+    color: var(--color-muted);
+  }
+
+  .story__title {
+    font-size: var(--step-2);
+    line-height: 1.08;
+  }
+
+  .story__title a {
+    color: var(--color-ink);
+    text-decoration: none;
+  }
+
+  .story__title a:hover,
+  .story__title a:focus-visible {
+    color: var(--color-green);
+    text-decoration: underline;
+    text-underline-offset: 0.14em;
+    text-decoration-thickness: 1px;
+  }
+
+  .story__intro {
+    max-width: 36ch;
+    line-height: 1.55;
+    color: var(--color-ink-soft);
+  }
+
+  .story__more {
+    margin-top: var(--space-1);
+    font-size: 0.95rem;
+    font-weight: 500;
+  }
+
+  .latest__empty {
+    padding-block: var(--space-6);
+    color: var(--color-ink-soft);
+  }
+
+  /* the older reports, as ruled rows of a contents list */
+
+  .older {
+    list-style: none;
+    margin-top: var(--space-7);
+    border-top: 1px solid var(--color-rule);
+  }
+
+  .older li {
+    border-bottom: 1px solid var(--color-rule);
+  }
+
+  .older a {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-4);
+    padding-block: var(--space-4);
+    color: var(--color-ink);
+    text-decoration: none;
+  }
+
+  .older__title {
+    font-family: var(--font-display);
+    font-size: var(--step-1);
+    font-weight: 500;
+    line-height: 1.2;
+  }
+
+  .older a:hover .older__title,
+  .older a:focus-visible .older__title {
+    text-decoration: underline;
+    text-underline-offset: 0.16em;
+    text-decoration-thickness: 1px;
+  }
+
+  .older time {
+    flex: none;
+    font-size: var(--step--1);
+    color: var(--color-muted);
+    white-space: nowrap;
+  }
+
+  @media (max-width: 34rem) {
+    .older a {
+      flex-direction: column;
+      gap: var(--space-1);
+    }
+  }
+</style>

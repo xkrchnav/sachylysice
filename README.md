@@ -1,43 +1,60 @@
-# Astro Starter Kit: Minimal
+# Šachy Lysice
 
-```sh
-npm create astro@latest -- --template minimal
+Statický web šachové komunity v Lysicích na Blanensku:
+<https://www.sachylysice.cz>. Hrajeme pro radost, ne pro ELO.
+
+Postaveno na **Astro 7** (statický výstup) s obsahovými kolekcemi a vanilla
+CSS. Design stojí na dřevěné šachovnici: papír, inkoust, javor a ořech, jedna
+zelená z lysice.cz a jeden žlutý čtverec pro „další tah“. Písma (Newsreader,
+Hanken Grotesk) jsou self-hostovaná v `public/fonts/`.
+
+V hlavičce je malý městský znak (stejný obrázek jako favicon) před názvem.
+Web má **světlý i tmavý motiv**: výchozí je `Auto` (řídí se nastavením
+systému), tlačítko v hlavičce přepíná Auto → Světlý → Tmavý a volbu si
+pamatuje v prohlížeči. Bez JavaScriptu se zobrazí světlá varianta.
+
+Návod pro vývojáře a AI agenty (konvence, paleta, designová pravidla, jak
+přidat report) je v [AGENTS.md](AGENTS.md).
+
+## Rychlý start
+
+```bash
+npm install       # závislosti
+npm run dev       # http://localhost:4321
+npm run build     # produkční build do ./dist
+npm run preview   # náhled produkčního buildu
 ```
 
-> 🧑‍🚀 **Seasoned astronaut?** Delete this file. Have fun!
+`npm run check` spustí typovou kontrolu (`astro check`; `@astrojs/check` a
+TypeScript 6 jsou v devDependencies). Testovací runner projekt nemá.
 
-## 🚀 Project Structure
+Astro 7 vyžaduje Node `>=22.23.4` (CI používá Node 24).
 
-Inside of your Astro project, you'll see the following folders and files:
+## Co kde je
 
-```text
-/
-├── public/
-├── src/
-│   └── pages/
-│       └── index.astro
-└── package.json
-```
+| Cesta | Co to je |
+| --- | --- |
+| `src/pages/` | domovská stránka, `/reporty/`, `/galerie/`, `/turnaj/…`, `/o-nas/` |
+| `src/components/` | sekce homepage (`TournamentHero`, `LatestReport`, `GalleryTeaser`, `AboutSection`), hlavička a patička, MDX komponenty |
+| `src/content/reports/` | **reporty z turnajů**: jeden `.md`/`.mdx` soubor = jeden článek |
+| `src/content/tournaments/` | JSON s nejbližší akcí (hero a `/turnaj/<slug>/`) |
+| `src/layouts/BaseLayout.astro` | `<head>`, SEO, fonty, tokeny a základní CSS |
+| `src/lib/` | reporty, turnaje, údaje o webu, JSON-LD |
+| `src/assets/images/` | fotky (Astro je při buildu převede na WebP) |
+| `public/` | favicony, `og/`, `fonts/`, `CNAME`, `robots.txt` |
 
-Astro looks for `.astro` or `.md` files in the `src/pages/` directory. Each page is exposed as a route based on its file name.
+## Přidání reportu
 
-There's nothing special about `src/components/`, but that's where we like to put any Astro/React/Vue/Svelte/Preact components.
+1. Fotky zkopírujte do `src/assets/images/<akce>/` (bez mezer v názvech).
+2. Vytvořte `src/content/reports/<slug>.mdx` s frontmatterem (`title`, `date`,
+   `intro`, `photo`, `gallery`) — šablonu a pravidla najdete v AGENTS.md §5.
+3. `npm run build`.
 
-Any static assets, like images, can be placed in the `public/` directory.
+Report se sám objeví na `/reporty/<slug>/`, v archivu, v bloku „Poslední
+report“ na homepage a (pokud má `gallery`) i na `/galerie/`.
 
-## 🧞 Commands
+## Nasazení
 
-All commands are run from the root of the project, from a terminal:
-
-| Command                   | Action                                           |
-| :------------------------ | :----------------------------------------------- |
-| `npm install`             | Installs dependencies                            |
-| `npm run dev`             | Starts local dev server at `localhost:4321`      |
-| `npm run build`           | Build your production site to `./dist/`          |
-| `npm run preview`         | Preview your build locally, before deploying     |
-| `npm run astro ...`       | Run CLI commands like `astro add`, `astro check` |
-| `npm run astro -- --help` | Get help using the Astro CLI                     |
-
-## 👀 Want to learn more?
-
-Feel free to check [our documentation](https://docs.astro.build) or jump into our [Discord server](https://astro.build/chat).
+Push do `master` spustí GitHub Actions (`.github/workflows/astro.yml`) a web
+se nasadí na GitHub Pages s doménou `www.sachylysice.cz`. Podrobnosti a
+alternativa přes Cloudflare Pages jsou v [DEPLOY.md](DEPLOY.md).
