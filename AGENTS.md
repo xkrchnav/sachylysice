@@ -101,9 +101,8 @@ sachylysice/
 ├── .carrd/                       original Carrd export — gitignored, not referenced, safe to delete
 └── src/
     ├── assets/images/            source images, optimised by astro:assets
-    │   ├── jarni/                Spring Awakening 2026 photos
-    │   ├── zimni/                Christmas 2025 photo
-    │   ├── gallery01..03/        photo sets used in older reports
+    │   ├── <event>/              photos for one tournament
+    │   ├── gallery*/             photo sets used in older reports
     │   └── logo.png              the town crest: favicon source AND the small header logo (via <Image>)
     ├── components/
     │   ├── Nav.astro             header: crest (h 44px) + wordmark, 4 links, ThemeToggle, skip link
@@ -148,13 +147,12 @@ filter without the owner asking.
 
 - Files/folders: **kebab-case**; Astro components: **PascalCase**.
 - URLs are **Czech, lowercase, hyphenated, trailing slash**: `/reporty/`,
-  `/reporty/predvanocni-sachovy-turnaj-2026/`.
+  `/reporty/<report-slug>/`, `/turnaj/<tournament-slug>/`.
 - A report slug comes from its **file name** (glob loader `id`), so the file
   name *is* the public URL. Renaming changes a live URL.
-- **No ordinal tournament names.** Only the very first edition keeps its
-  "První" (`První předvánoční turnaj 2025`). Every later tournament gets a
-  unique name with its year: `Předvánoční šachový turnaj 2026`,
-  `Jarní šachové probuzení 2026`, `Jarní šachové probuzení 2027`. Never "II.",
+- **No ordinal tournament names.** Only the very first edition may keep the
+  word "První". Every later tournament gets a unique name with its year:
+  `<Název turnaje> <rok>`, with the slug `<nazev-turnaje>-<rok>`. Never "II.",
   "třetí", "druhý ročník". Applies to `title` in `tournaments/*.json`, the
   `tournament` label and report titles.
 - **Every tournament is a report.** There are no per-tournament landing
@@ -175,15 +173,15 @@ file appears everywhere automatically.
 
 ```yaml
 ---
-title: "Předvánoční turnaj v Lysickém Jablíčku: Hodiny na mobilech, táta z Košic a šest kol bez pauzy"
-date: 2026-12-12                 # YYYY-MM-DD, date of the event
+title: "Titulek reportu"
+date: 2027-01-01                 # YYYY-MM-DD, date of the event
 intro: "Jedna věta do výpisu a na kartu na homepage (cca 120–160 znaků)."
-photo: "../../assets/images/zimni/DSC_7937.jpg"   # optional cover, 3:2
-tournament: "Předvánoční šachový turnaj 2026"     # optional, clean event name
+photo: "../../assets/images/<event>/<cover>.jpg"  # optional cover, 3:2
+tournament: "Název turnaje RRRR"                 # optional, clean event name
 draft: false                                      # optional, true = hidden in prod
 gallery:                                          # optional, powers /galerie/ and the teaser
-  - src: "../../assets/images/zimni/DSC_7937.jpg"
-    alt: "Hráči u šachovnic v Lidovém domě"
+  - src: "../../assets/images/<event>/<photo>.jpg"
+    alt: "Hráči u šachovnic"
 ---
 ```
 
@@ -207,7 +205,7 @@ the existing reports). Images inside `.mdx` must be imported:
 ```mdx
 import { Image } from "astro:assets";
 import Gallery from "../../components/mdx/Gallery.astro";
-import foto from "../../assets/images/jarni/IMG_20260412_105405210_HDR.jpg";
+import foto from "../../assets/images/<event>/<photo>.jpg";
 
 <figure class="tournament-hero-img">
   <Image src={foto} alt="…" width={900} />
@@ -274,7 +272,7 @@ Rules for report bodies:
 
 - Never `#` in the body — the page supplies the `<h1>`. Use `##` for sections.
 - Write Czech with **non-breaking spaces** in dates/prepositions:
-  `12.&nbsp;12.&nbsp;2026`, `v&nbsp;Lysicích`. Preserve diacritics.
+  `D.&nbsp;M.&nbsp;RRRR`, `v&nbsp;Lysicích`. Preserve diacritics.
 - No inline styles; use existing classes (`tournament-hero-img`,
   `img-float-right`, `clearfix`, `card`, `highlight-box`, `.gallery`,
   `.table-wrapper`) which are styled globally under `.prose` in `BaseLayout`.
@@ -287,7 +285,7 @@ Rules for report bodies:
 
 ```json
 {
-  "title": "Jarní šachové probuzení 2027",
+  "title": "Název turnaje RRRR",
   "status": "upcoming",
   "date": null,
   "dateNote": "Termín bude brzy upřesněn",
@@ -298,24 +296,24 @@ Rules for report bodies:
   "capacity": "16 hráčů",
   "tempo": "Rapid 15+10",
   "system": "Švýcarský systém",
-  "lead": "Jarní turnaj v Lysickém Jablíčku pro každého, kdo si chce zahrát.",
+  "lead": "Turnaj v Lysickém Jablíčku pro každého, kdo si chce zahrát.",
   "ctaLabel": "Chci hrát",
-  "ctaHref": "mailto:info@sachylysice.cz?subject=Jarní šachové probuzení 2027 – přihláška",
+  "ctaHref": "mailto:info@sachylysice.cz?subject=Název turnaje RRRR – přihláška",
   "secondaryCtaLabel": "Podrobnosti o turnaji",
-  "secondaryCtaHref": "/turnaj/jarni-sachove-probuzeni-2027/",
-  "image": "../../assets/images/jarni/IMG_20260412_101753800_HDR.jpg",
-  "imageAlt": "Šachovnice připravené na turnaj v Lysickém Jablíčku",
-  "imageCaption": "Z Jarního šachového probuzení 2026"
+  "secondaryCtaHref": "/turnaj/<nazev-turnaje>-<rok>/",
+  "image": "../../assets/images/<event>/<photo>.jpg",
+  "imageAlt": "Popis fotografie",
+  "imageCaption": "Faktická poznámka k fotografii"
 }
 ```
 
-- The file name is the slug: `jarni-sachove-probuzeni-2027.json` →
-  `/turnaj/jarni-sachove-probuzeni-2027/`. Full name + year, no ordinals.
+- The file name is the slug: `<nazev-turnaje>-<rok>.json` →
+  `/turnaj/<nazev-turnaje>-<rok>/`. Full name + year, no ordinals.
 - `lead` is the hero's **one sentence** — keep it to roughly 12 words. Details
   belong on the tournament page (`time`, `tempo`, `system`, …).
 - `dateNote` is the human-readable date. With no fixed date keep
   `"date": null` and `"dateNote": "Termín bude brzy upřesněn"` — never invent a
-  date. With a date set (e.g. `"2027-04-11"`), the hero shows it as a
+  date. With a date set (e.g. `"<RRRR-MM-DD>"`), the hero shows it as a
   `<time>` mark, the Event JSON-LD is emitted, and `dateNote` should be updated.
 - `ctaHref` may be `mailto:`, `tel:`, `sms:` or an internal path. Internal
   paths must keep the trailing slash.
@@ -502,7 +500,7 @@ scripting off (without JS the page is the light theme, the toggle is inert).
 - Default branch `master`; pushing triggers `.github/workflows/astro.yml`
   (build + GitHub Pages).
 - One logical change per commit, Czech or English, imperative mood
-  (`report: přidán Předvánoční šachový turnaj 2026`).
+  (`report: přidán <název turnaje RRRR>`).
 - Never commit `dist/`, `.astro/`, `node_modules/`, `.carrd/` or `.hallmark/`.
 - Run `npm run build` locally before pushing.
 
