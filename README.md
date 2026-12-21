@@ -61,12 +61,12 @@ místa). Podrobnosti jsou v AGENTS.md §5.1.
 
 ## Žebříček
 
-Stránka `/zebricek/` je jednoduchá klubová **přelízačka** bez formulářů,
-tabů a Síně slávy. Nahoře je tabulka pořadí (výchozí pořadí 29 hráčů podle
+Stránka `/zebricek/` je pohodová **přelízačka pro Lysice a okolí** bez
+formulářů, tabů a Síně slávy. Nahoře je tabulka pořadí (výchozí pořadí 29 hráčů podle
 dosavadních turnajů), pod ní sbalený postup výzvy a kompletní pravidla
 a dole box pro přidání. Pořadí hráčů se mění přehozením řádků v souboru
 `src/data/zebricek.json`; žádné body se nepočítají. Kdo se chce přidat nebo
-poslat výsledek, napíše na klubový e-mail; odkaz na Lichess tým je v boxu na
+poslat výsledek, napíše na společný e-mail; odkaz na Lichess tým je v boxu na
 stránce i v patičce webu. Nastavení (e-mail, Lichess tým) je v
 `src/lib/zebricek.ts`, podrobnosti v AGENTS.md §5.4.
 

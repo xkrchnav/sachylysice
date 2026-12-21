@@ -3,7 +3,7 @@ import snapshot from "../data/zebricek.json";
 /**
  * Nastavení lysického žebříčku na jednom místě.
  *
- * Žebříček je jednoduchá klubová „přelízačka“: pořadí se mění podle
+ * Žebříček je pohodová přelízačka pro Lysice a okolí: pořadí se mění podle
  * odehraných výzev. Výchozí pořadí je v src/data/zebricek.json — upravuj
  * ho tam (pořadí řádků = pořadí v žebříčku). Žádné formuláře ani externí
  * sheet zatím nejsou napojené.

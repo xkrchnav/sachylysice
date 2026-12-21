@@ -348,7 +348,7 @@ typography and rules, only the columns differ.
    homepage "Poslední report" block and (with `gallery`) in the homepage photo
    row. There is no standalone gallery page: photos live with their report.
 
-### 5.4 `zebricek` — klubová přelízačka
+### 5.4 `zebricek` — pohodová přelízačka pro Lysice a okolí
 
 `/zebricek/` je statická **přelízačka** (climbing ladder): nahoře tabulka
 pořadí, pod ní jeden sbalený `<details>` s postupem výzvy a kompletními
@@ -373,6 +373,8 @@ Původní složitější návrh (tři formuláře, Síň slávy, dlouhé accordi
   nad sebou, 14 dní na partii, kontumace ve prospěch vyzyvatele, výhra
   vyzyvatele = jeho místo, výhra obhájce/remíza = beze změny, odveta až po
   zápase s někým jiným. Text needituj svévolně; je to schválené znění.
+  Slovo „klub“ v textu žebříčku nepoužívej (owner: nejsme klub) — místo
+  „klubové přelízačky“ je „pohodová přelízačka pro Lysice a okolí“.
 - Zavřený `<details>` má explicitně `display: none` na `.zeb-rules__body`,
   aby ho Hallmark gate 58 nepočítal jako viditelný text. Při úpravě
   nestrukturovaného obsahu to zachovej.
