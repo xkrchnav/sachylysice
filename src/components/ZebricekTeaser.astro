@@ -3,12 +3,7 @@
  * ZebricekTeaser — krátká upoutávka na /zebricek/ na hlavní stránce.
  * Náhled TOP 3 se staví ze startovního snapshotu v src/data/zebricek.json.
  */
-import {
-  formatPoints,
-  getZebricekPlayers,
-  medalFor,
-  zebricek,
-} from "../lib/zebricek";
+import { getZebricekPlayers, medalFor } from "../lib/zebricek";
 
 const hraci = getZebricekPlayers().slice(0, 3);
 ---
@@ -30,9 +25,7 @@ const hraci = getZebricekPlayers().slice(0, 3);
       </div>
 
       <div class="zeb-teaser__top">
-        <p class="zeb-teaser__season">
-          Aktuální sezóna: {zebricek.currentSeason}
-        </p>
+        <p class="zeb-teaser__label">Výchozí pořadí podle turnajů</p>
         <div>
           {
             hraci.length > 0 ? (
@@ -47,9 +40,6 @@ const hraci = getZebricekPlayers().slice(0, 3);
                       {medalFor(index + 1)}
                     </span>
                     <span class="zeb-teaser__name">{hrac.name}</span>
-                    <span class="zeb-teaser__points">
-                      {formatPoints(hrac.seasonPoints)} b
-                    </span>
                   </li>
                 ))}
               </ol>
@@ -112,7 +102,7 @@ const hraci = getZebricekPlayers().slice(0, 3);
     text-align: left;
   }
 
-  .zeb-teaser__season {
+  .zeb-teaser__label {
     margin-bottom: var(--space-2);
     font-size: var(--step--1);
     font-weight: 600;
@@ -126,7 +116,7 @@ const hraci = getZebricekPlayers().slice(0, 3);
 
   .zeb-teaser__list li {
     display: grid;
-    grid-template-columns: 1.75rem minmax(0, 1fr) auto;
+    grid-template-columns: 1.75rem minmax(0, 1fr);
     align-items: baseline;
     gap: var(--space-3);
     padding-block: var(--space-3);
@@ -141,13 +131,6 @@ const hraci = getZebricekPlayers().slice(0, 3);
   .zeb-teaser__name {
     font-weight: 600;
     overflow-wrap: anywhere;
-  }
-
-  .zeb-teaser__points {
-    font-size: var(--step--1);
-    font-variant-numeric: tabular-nums;
-    color: var(--color-ink-soft);
-    white-space: nowrap;
   }
 
   .zeb-teaser__empty {

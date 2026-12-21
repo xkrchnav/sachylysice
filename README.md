@@ -61,13 +61,14 @@ místa). Podrobnosti jsou v AGENTS.md §5.1.
 
 ## Žebříček
 
-Stránka `/zebricek/` je zatím jednoduchý startovní rebrík bez formulářů,
-tabů a Síně slávy – připravený k okamžitému zveřejnění. Tabulka aktuální
-sezóny se plní ze souboru `src/data/zebricek.json` (na začátku tři hráči
-podle posledního turnaje, bez online profilů a se 0 body). Kdo se chce přidat
-nebo poslat výsledek, napíše na klubový e-mail; odkaz na Lichess tým je
-v boxu na stránce i v patičce webu. Nastavení (e-mail, Lichess tým, sezóna)
-je v `src/lib/zebricek.ts`, podrobnosti v AGENTS.md §5.4.
+Stránka `/zebricek/` je jednoduchá klubová **přelízačka** bez formulářů,
+tabů a Síně slávy. Nahoře je tabulka pořadí (výchozí pořadí 29 hráčů podle
+dosavadních turnajů), pod ní sbalený postup výzvy a kompletní pravidla
+a dole box pro přidání. Pořadí hráčů se mění přehozením řádků v souboru
+`src/data/zebricek.json`; žádné body se nepočítají. Kdo se chce přidat nebo
+poslat výsledek, napíše na klubový e-mail; odkaz na Lichess tým je v boxu na
+stránce i v patičce webu. Nastavení (e-mail, Lichess tým) je v
+`src/lib/zebricek.ts`, podrobnosti v AGENTS.md §5.4.
 
 ## Nasazení
 

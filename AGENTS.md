@@ -123,7 +123,7 @@ sachylysice/
     │       ├── ResultsTable.astro   styled wrapper for any report table
     │       └── StandingsTable.astro the single standings table (fixed columns, medals for TOP 3)
     ├── data/
-    │   └── zebricek.json         starting ladder (seed order + optional results/profiles)
+    │   └── zebricek.json         ladder order (JSON row order = rank, top first)
     ├── content/
     │   ├── reports/              ← drop a new tournament report here (.md/.mdx)
     │   └── tournaments/          ← one JSON file per tournament
@@ -134,13 +134,13 @@ sachylysice/
     │   ├── reports.ts            sorted reports, latest report, gallery source, date formats
     │   ├── tournaments.ts        next upcoming tournament
     │   ├── site.ts               site name, URL, description, contacts
-    │   ├── zebricek.ts           ladder settings, player normalisation, points/URL helpers
+    │   ├── zebricek.ts           ladder settings (e-mail, Lichess team) + player normalisation
     │   └── schema.ts             schema.org JSON-LD builders
     └── pages/
         ├── index.astro           homepage: hero → latest report → ladder teaser → photos → about band
         ├── reporty/index.astro   all reports
         ├── reporty/[slug].astro  single report (lightbox, prev/next pager)
-        ├── zebricek/index.astro  simple starting ladder: 3 steps, table, e-mail + Lichess team
+        ├── zebricek/index.astro  climbing ladder: full table, collapsible how-to + rules, e-mail + Lichess team
         ├── turnaj/[slug].astro   tournament detail (data-driven)
         └── o-nas/index.astro     about us
 ```
@@ -348,45 +348,37 @@ typography and rules, only the columns differ.
    homepage "Poslední report" block and (with `gallery`) in the homepage photo
    row. There is no standalone gallery page: photos live with their report.
 
-### 5.4 `zebricek` — jednoduchý startovní rebrík
+### 5.4 `zebricek` — klubová přelízačka
 
-`/zebricek/` je záměrně minimalistická statická stránka připravená k okamžitému
-zveřejnění. Nemá formuláře, záložky, Síň slávy, rozbalovací pravidla, GDPR blok
-ani napojení na externí sheet. Původní složitější návrh (tři formuláře, Síň
-slávy, dlouhé accordiony) byl na žádost ownera zahozen; vracej ho jen po
-výslovném zadání a postupně, podle zájmu.
+`/zebricek/` je statická **přelízačka** (climbing ladder): nahoře tabulka
+pořadí, pod ní jeden sbalený `<details>` s postupem výzvy a kompletními
+pravidly a dole box „Chci se přidat“ (e-mail + Lichess tým). Nemá formuláře,
+záložky, Síň slávy, sezónní body, externí sheet ani vlastní JavaScript.
+Původní složitější návrh (tři formuláře, Síň slávy, dlouhé accordiony) byl na
+žádost ownera zahozen; vracej ho jen po výslovném zadání a postupně.
 
-- `src/lib/zebricek.ts` drží jen `clubEmail`, `lichessTeamUrl` a `currentSeason`
-  (plus normalizaci hráčů a helpery `lichessUrl` / `chesscomUrl` pro budoucnost).
-- `src/data/zebricek.json` je jediný zdroj hráčů. Naplněný je startovní trojicí
-  podle posledního turnaje (Předvánoční 2026): **Leoš Ševčík, Jiří Kropáč,
-  Pavel Oliva** — bez online profilů a se 0 body. `seed` je startovní pořadí.
-- Formát:
-
-```json
-{
-  "players": [
-    { "id": "leos-sevcik", "name": "Leoš Ševčík", "seed": 1 },
-    { "id": "jiri-kropac", "name": "Jiří Kropáč", "seed": 2 },
-    { "id": "pavel-oliva", "name": "Pavel Oliva", "seed": 3 }
-  ]
-}
-```
-
-- `name` je jediné povinné pole; `id` se doplní ze jména. Když `seed` chybí,
-  vezme se pořadí v JSON. Volitelně `lichess`, `chesscom`, `games`,
-  `seasonPoints`, `totalPoints` (čísla nebo číselné stringy; desetinná čárka
-  i tečka). Online profily se v tomto zjednodušeném stavu nikde nezobrazují.
-- Řazení: `seasonPoints` desc, `totalPoints` desc, `seed` asc, jméno. Když jsou
-  všechny body nulové, rozhoduje seed. Tabulka ukazuje jen `#`, `Hráč`, `Body`;
-  první tři mají medaile. Startovní poznámka pod tabulkou se ukáže, jen když
-  mají všichni `games === 0`.
-- Přidání i nahlášení výsledku je zatím e-mailem (`clubEmail`), vedle toho je
-  odkaz na Lichess tým (`lichessTeamUrl`). Lichess tým je i v patičce
+- `src/lib/zebricek.ts` drží jen `clubEmail`, `lichessTeamUrl`, normalizaci
+  hráčů a `medalFor`. Žádné body se nepočítají — pořadí je dáno pozicí.
+- `src/data/zebricek.json` je jediný zdroj pořadí. **Pořadí řádků v JSON je
+  pořadím v žebříčku** (první řádek = 1. místo). Naplněných je 29 hráčů podle
+  seznamu od ownera (výchozí pořadí z dosavadních živých turnajů).
+- Formát: `{ "players": [{ "name": "Jiří K." }, …] }`. `name` je povinné,
+  `id` se doplní ze jména. Volitelný `seed` (číslo > 0) přebije pořadí v JSON.
+- Posun hráče v žebříčku = přehození řádků v JSON (nebo změna `seed`)
+  a commit. Žádná administrace ani build skript nejsou potřeba.
+- Tabulka má jen sloupce `#` a `Hráč`; první tři mají medaile. Na stránce
+  **nejsou** online profily ani body. Noví hráči patří na konec JSONu.
+- **Pravidla** jsou v `<details class="zeb-rules">` v
+  `src/pages/zebricek/index.astro` (česká copy ownera): výzva max. 3 místa
+  nad sebou, 14 dní na partii, kontumace ve prospěch vyzyvatele, výhra
+  vyzyvatele = jeho místo, výhra obhájce/remíza = beze změny, odveta až po
+  zápase s někým jiným. Text needituj svévolně; je to schválené znění.
+- Zavřený `<details>` má explicitně `display: none` na `.zeb-rules__body`,
+  aby ho Hallmark gate 58 nepočítal jako viditelný text. Při úpravě
+  nestrukturovaného obsahu to zachovej.
+- Přidání i nahlášení výsledku je e-mailem (`clubEmail`), vedle toho je odkaz
+  na Lichess tým (`lichessTeamUrl`). Lichess tým je i v patičce
   (`Footer.astro`), protože má být sústředěním analýz a online arén.
-- Když bude potřeba další krok (online profily, výzvy, výsledkový formulář,
-  historická tabulka), řeš ho jako samostatné malé rozšíření a znovu
-  nepřidávej celý původní komplex.
 
 ---
 
@@ -588,15 +580,15 @@ npm i --no-save --package-lock=false puppeteer-core
 CHROME_PATH=<path-to-chrome.exe> node sloplint.mjs --url http://localhost:4322/ --render
 ```
 
-Last run (December 2026, light theme, starting trio in the ladder): `/` **0
-FAIL, 3 REFLEX 49b** (long report headlines wrap on small screens; waived in
-the CSS stamp header), 0 WARN. `/zebricek/` **0 FAIL, 2 REFLEX 44c/79, 2 WARN**
-(58 reports 93 words in one 1440×900 window — the three steps, table and join
-copy cannot be cut much further; 77 is the landing-page shape heuristic). The
-ladder is a simple single-purpose utility page, not a landing page. When the
-snapshot gains more players or points, re-run the linter: rows add words to
-gate 58. Inner pages generally only trip the length/photo-density heuristics
-meant for landing pages; the archive and long reports are intentionally lists
-and long reads. Remember to run
+Last run (December 2026, light theme, 29-player ladder, rules collapsed): `/`
+**0 FAIL, 3 REFLEX 49b** (long report headlines wrap on small screens; waived
+in the CSS stamp header), 0 WARN. `/zebricek/` **0 FAIL, 2 REFLEX 44c/79, 1
+WARN** (77 is the landing-page shape heuristic). The closed rules/how-to
+`<details>` stays out of the word-budget gate because its body is
+`display: none`; the ladder is a single-purpose utility page, not a landing
+page, so 44c/79/77 are expected. Re-run the linter whenever the table or the
+top copy grows. Inner pages generally only trip the length/photo-density
+heuristics meant for landing pages; the archive and long reports are
+intentionally lists and long reads. Remember to run
 `npm ci` afterwards if you installed puppeteer-core (it re-resolves
 Playwright otherwise), and delete the `.hallmark/` screenshots folder.
