@@ -23,7 +23,7 @@ export async function getLatestReport(): Promise<Report | undefined> {
   return latest;
 }
 
-/** Reporty, které mají fotky — zdroj pro teaser i /galerie/. */
+/** Reporty, které mají fotky — zdroj pro fotogalerii na homepage. */
 export async function getReportsWithGallery(): Promise<Report[]> {
   return (await getReports()).filter((report) => report.data.gallery.length > 0);
 }

@@ -19,7 +19,7 @@ const reports = defineCollection({
       tournament: z.string().optional(),
       /** true = skryté v produkčním buildu. */
       draft: z.boolean().default(false),
-      /** Fotky do teaseru na homepage a do /galerie/. */
+      /** Fotky do reportu a do přehledu fotek na homepage. */
       gallery: z
         .array(
           z.object({

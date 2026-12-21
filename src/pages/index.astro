@@ -3,6 +3,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
 import Nav from "../components/Nav.astro";
 import TournamentHero from "../components/TournamentHero.astro";
 import LatestReport from "../components/LatestReport.astro";
+import ZebricekTeaser from "../components/ZebricekTeaser.astro";
 import GalleryTeaser from "../components/GalleryTeaser.astro";
 import AboutSection from "../components/AboutSection.astro";
 import Footer from "../components/Footer.astro";
@@ -49,6 +50,7 @@ const ogImage = turnaj?.data.image?.src ?? "/og/sachylysice.jpg";
     }
 
     <LatestReport />
+    <ZebricekTeaser />
     <GalleryTeaser />
     <AboutSection />
   </main>

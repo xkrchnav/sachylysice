@@ -1,0 +1,157 @@
+---
+/**
+ * ZebricekTeaser — krátká upoutávka na /zebricek/ na hlavní stránce.
+ * Náhled TOP 3 se staví ze startovního snapshotu v src/data/zebricek.json.
+ */
+import {
+  formatPoints,
+  getZebricekPlayers,
+  medalFor,
+  zebricek,
+} from "../lib/zebricek";
+
+const hraci = getZebricekPlayers().slice(0, 3);
+---
+
+<section class="zeb-teaser" aria-labelledby="zeb-teaser-title">
+  <div class="container">
+    <div class="zeb-teaser__box">
+      <div class="zeb-teaser__copy">
+        <h2 id="zeb-teaser-title" class="zeb-teaser__title">
+          Hrajeme i mezi turnaji: Lysický žebříček
+        </h2>
+        <p class="zeb-teaser__text">
+          Nechce se vám čekat na další velký turnaj? Vyzvěte někoho z naší
+          party na partii naživo u piva, nebo v klidu z mobilu.
+        </p>
+        <a class="btn btn--text zeb-teaser__cta" href="/zebricek/">
+          Zobrazit žebříček →
+        </a>
+      </div>
+
+      <div class="zeb-teaser__top">
+        <p class="zeb-teaser__season">
+          Aktuální sezóna: {zebricek.currentSeason}
+        </p>
+        <div>
+          {
+            hraci.length > 0 ? (
+              <ol class="zeb-teaser__list">
+                {hraci.map((hrac, index) => (
+                  <li>
+                    <span
+                      class="zeb-teaser__medal"
+                      role="img"
+                      aria-label={`${index + 1}. místo`}
+                    >
+                      {medalFor(index + 1)}
+                    </span>
+                    <span class="zeb-teaser__name">{hrac.name}</span>
+                    <span class="zeb-teaser__points">
+                      {formatPoints(hrac.seasonPoints)} b
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            ) : (
+              <p class="zeb-teaser__empty">
+                Tabulka se právě plní. Přidej se mezi první hráče!
+              </p>
+            )
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .zeb-teaser {
+    padding-block: var(--space-9) 0;
+  }
+
+  .zeb-teaser__box {
+    display: grid;
+    gap: var(--space-5);
+    padding: var(--space-5) var(--space-5) var(--space-6);
+    background: var(--color-paper-2);
+    border: 1px solid var(--color-rule);
+    border-top: 3px solid var(--color-green);
+    border-radius: var(--radius);
+  }
+
+  @media (min-width: 52rem) {
+    .zeb-teaser__box {
+      grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+      align-items: center;
+      gap: var(--space-7);
+      padding: var(--space-6) var(--space-7);
+    }
+  }
+
+  .zeb-teaser__copy {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-3);
+  }
+
+  .zeb-teaser__title {
+    font-size: var(--step-2);
+    line-height: 1.08;
+  }
+
+  .zeb-teaser__text {
+    max-width: 48ch;
+    color: var(--color-ink-soft);
+  }
+
+  .zeb-teaser__cta {
+    margin-top: var(--space-1);
+    padding-inline: 0;
+    text-align: left;
+  }
+
+  .zeb-teaser__season {
+    margin-bottom: var(--space-2);
+    font-size: var(--step--1);
+    font-weight: 600;
+    color: var(--color-muted);
+  }
+
+  .zeb-teaser__list {
+    list-style: none;
+    border-top: 1px solid var(--color-rule);
+  }
+
+  .zeb-teaser__list li {
+    display: grid;
+    grid-template-columns: 1.75rem minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: var(--space-3);
+    padding-block: var(--space-3);
+    border-bottom: 1px solid var(--color-rule);
+  }
+
+  .zeb-teaser__medal {
+    font-size: 1.2rem;
+    line-height: 1;
+  }
+
+  .zeb-teaser__name {
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+
+  .zeb-teaser__points {
+    font-size: var(--step--1);
+    font-variant-numeric: tabular-nums;
+    color: var(--color-ink-soft);
+    white-space: nowrap;
+  }
+
+  .zeb-teaser__empty {
+    max-width: 36ch;
+    color: var(--color-ink-soft);
+  }
+</style>

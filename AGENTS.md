@@ -16,8 +16,9 @@ answer, in this order:
 
 1. **What is the next tournament?** (hero: headline, date, one action, a photo)
 2. **What just happened?** (the latest tournament report is the feature)
-3. **What did it look like?** (a short row of photographs)
-4. **Who are we? / How do I reach you?** (one statement band + contact footer)
+3. **What can I do between tournaments?** (ladder teaser → `/zebricek/`)
+4. **What did it look like?** (a short row of photographs from the latest report)
+5. **Who are we? / How do I reach you?** (one statement band + contact footer)
 
 All user-facing copy is **Czech**. Documentation (this file, code comments) may
 be English.
@@ -42,7 +43,8 @@ be English.
 
 There is **no test runner** and **no CSS framework**. Do not add Tailwind or a
 UI library unless the owner explicitly asks. JavaScript on the page is limited
-to the theme switcher (inline in `BaseLayout`) and the report lightbox.
+to the theme switcher (inline in `BaseLayout`) and the report lightbox (§7).
+No animation, reveal or analytics scripts.
 
 `playwright` is a devDependency, used ad hoc for screenshot checks. `npm ci`
 uses the lockfile — do not re-resolve it with a plain `npm i <pkg>` (it will
@@ -68,7 +70,7 @@ npm run check        # astro check (type-check); @astrojs/check + TypeScript 6 a
    (TypeScript is pinned to 6.x because `@astrojs/check@0.9.12` does not accept
    TypeScript 7 yet — revisit when the check package supports it.)
 3. The affected pages were opened at mobile (~375 px) **and** desktop (~1280 px).
-4. Internal links resolve: `/reporty/…`, `/galerie/`, `/o-nas/`, `/turnaj/…`,
+4. Internal links resolve: `/reporty/…`, `/zebricek/`, `/o-nas/`, `/turnaj/…`,
    `/#kontakt` and `#obsah` targets.
 5. One `<h1>` per page, sensible heading order, alt text on every image.
 6. If the design changed: run Hallmark's linter against the production preview
@@ -110,14 +112,18 @@ sachylysice/
     │   ├── Footer.astro          dark walnut band, id="kontakt": contacts + footer nav
     │   ├── TournamentHero.astro  next-event hero: h1, yellow date mark, one sentence, actions, photo
     │   ├── LatestReport.astro    featured newest report + ruled list of older reports
+    │   ├── ZebricekTeaser.astro  compact homepage callout with the TOP 3 preview + link to /zebricek/
     │   ├── GalleryTeaser.astro   4-photo row from the newest report that has a gallery
     │   ├── AboutSection.astro    maple band: "Hrajeme pro radost, ne o ELO." + link to /o-nas/
     │   └── mdx/                  components usable inside MDX reports
     │       ├── Gallery.astro     <Gallery label="…">figure…</Gallery>
-    │       ├── Lightbox.astro    click-to-zoom for report images (the only per-page JS)
+    │       ├── Lightbox.astro    click-to-zoom for report images (report-page JS)
     │       ├── HighlightBox.astro
     │       ├── LichessBoard.astro  official lichess game replay / analysis iframe
-    │       └── ResultsTable.astro
+    │       ├── ResultsTable.astro   styled wrapper for any report table
+    │       └── StandingsTable.astro the single standings table (fixed columns, medals for TOP 3)
+    ├── data/
+    │   └── zebricek.json         starting ladder (seed order + optional results/profiles)
     ├── content/
     │   ├── reports/              ← drop a new tournament report here (.md/.mdx)
     │   └── tournaments/          ← one JSON file per tournament
@@ -128,12 +134,13 @@ sachylysice/
     │   ├── reports.ts            sorted reports, latest report, gallery source, date formats
     │   ├── tournaments.ts        next upcoming tournament
     │   ├── site.ts               site name, URL, description, contacts
+    │   ├── zebricek.ts           ladder settings, player normalisation, points/URL helpers
     │   └── schema.ts             schema.org JSON-LD builders
     └── pages/
-        ├── index.astro           homepage: hero → latest report → gallery → about band
+        ├── index.astro           homepage: hero → latest report → ladder teaser → photos → about band
         ├── reporty/index.astro   all reports
         ├── reporty/[slug].astro  single report (lightbox, prev/next pager)
-        ├── galerie/index.astro   photo gallery across reports
+        ├── zebricek/index.astro  simple starting ladder: 3 steps, table, e-mail + Lichess team
         ├── turnaj/[slug].astro   tournament detail (data-driven)
         └── o-nas/index.astro     about us
 ```
@@ -179,7 +186,7 @@ intro: "Jedna věta do výpisu a na kartu na homepage (cca 120–160 znaků)."
 photo: "../../assets/images/<event>/<cover>.jpg"  # optional cover, 3:2
 tournament: "Název turnaje RRRR"                 # optional, clean event name
 draft: false                                      # optional, true = hidden in prod
-gallery:                                          # optional, powers /galerie/ and the teaser
+gallery:                                          # optional, shown in the report and the homepage photo row
   - src: "../../assets/images/<event>/<photo>.jpg"
     alt: "Hráči u šachovnic"
 ---
@@ -191,7 +198,7 @@ gallery:                                          # optional, powers /galerie/ a
 | `date` | yes | ISO date; drives ordering |
 | `intro` | yes | 1–2 sentences, the standfirst and `<meta description>` |
 | `photo` | no | cover image; falls back to the first gallery photo; without either the feature shows as a text-only story |
-| `gallery` | no | `{ src, alt }[]`; feeds the homepage teaser and `/galerie/` |
+| `gallery` | no | `{ src, alt }[]`; feeds the homepage row of photos from the newest report |
 | `tournament` | no | clean event name with year; shown in meta lines and gallery headings (hidden when identical to `title`) |
 | `draft` | no | `true` hides the report in production builds |
 
@@ -278,6 +285,18 @@ Rules for report bodies:
   `.table-wrapper`) which are styled globally under `.prose` in `BaseLayout`.
 - Emoji in the owner's copy are copy, not icons — leave them.
 
+**Standings tables are always the same.** Never hand-write a ranking table in
+a report. Import `StandingsTable` from `src/components/mdx/StandingsTable.astro`
+and pass `title` plus `rows={[["1", "Hráč", "5"], …]}`:
+
+- the component owns the columns and labels: **Pořadí | Hráč | Body**;
+- the first three places always render the 🥇 🥈 🥉 medals, the rest `#4`, `#5`, …;
+- a shared rank such as `"12–13"` is written without `#`.
+
+`ResultsTable` stays available for genuinely different tables (for example the
+castle-final cross table with one column per game) — it shares the same
+typography and rules, only the columns differ.
+
 ### 5.2 `tournaments` — upcoming events (JSON)
 
 `src/content/tournaments/<slug>.json`. The `upcoming` entry with the earliest
@@ -326,7 +345,48 @@ Rules for report bodies:
 2. Create `src/content/reports/<event-slug>.mdx` with the frontmatter above.
 3. Paste the text below the frontmatter, start at `##`.
 4. `npm run build` → appears at `/reporty/<event-slug>/`, on `/reporty/`, in the
-   homepage "Poslední report" block and (with `gallery`) on `/galerie/`.
+   homepage "Poslední report" block and (with `gallery`) in the homepage photo
+   row. There is no standalone gallery page: photos live with their report.
+
+### 5.4 `zebricek` — jednoduchý startovní rebrík
+
+`/zebricek/` je záměrně minimalistická statická stránka připravená k okamžitému
+zveřejnění. Nemá formuláře, záložky, Síň slávy, rozbalovací pravidla, GDPR blok
+ani napojení na externí sheet. Původní složitější návrh (tři formuláře, Síň
+slávy, dlouhé accordiony) byl na žádost ownera zahozen; vracej ho jen po
+výslovném zadání a postupně, podle zájmu.
+
+- `src/lib/zebricek.ts` drží jen `clubEmail`, `lichessTeamUrl` a `currentSeason`
+  (plus normalizaci hráčů a helpery `lichessUrl` / `chesscomUrl` pro budoucnost).
+- `src/data/zebricek.json` je jediný zdroj hráčů. Naplněný je startovní trojicí
+  podle posledního turnaje (Předvánoční 2026): **Leoš Ševčík, Jiří Kropáč,
+  Pavel Oliva** — bez online profilů a se 0 body. `seed` je startovní pořadí.
+- Formát:
+
+```json
+{
+  "players": [
+    { "id": "leos-sevcik", "name": "Leoš Ševčík", "seed": 1 },
+    { "id": "jiri-kropac", "name": "Jiří Kropáč", "seed": 2 },
+    { "id": "pavel-oliva", "name": "Pavel Oliva", "seed": 3 }
+  ]
+}
+```
+
+- `name` je jediné povinné pole; `id` se doplní ze jména. Když `seed` chybí,
+  vezme se pořadí v JSON. Volitelně `lichess`, `chesscom`, `games`,
+  `seasonPoints`, `totalPoints` (čísla nebo číselné stringy; desetinná čárka
+  i tečka). Online profily se v tomto zjednodušeném stavu nikde nezobrazují.
+- Řazení: `seasonPoints` desc, `totalPoints` desc, `seed` asc, jméno. Když jsou
+  všechny body nulové, rozhoduje seed. Tabulka ukazuje jen `#`, `Hráč`, `Body`;
+  první tři mají medaile. Startovní poznámka pod tabulkou se ukáže, jen když
+  mají všichni `games === 0`.
+- Přidání i nahlášení výsledku je zatím e-mailem (`clubEmail`), vedle toho je
+  odkaz na Lichess tým (`lichessTeamUrl`). Lichess tým je i v patičce
+  (`Footer.astro`), protože má být sústředěním analýz a online arén.
+- Když bude potřeba další krok (online profily, výzvy, výsledkový formulář,
+  historická tabulka), řeš ho jako samostatné malé rozšíření a znovu
+  nepřidávej celý původní komplex.
 
 ---
 
@@ -404,7 +464,9 @@ is simply the light theme.
   backgrounds, no hover scale/zoom on images. Hover = underline thickness or
   colour change on text only.
 - Buttons: `.btn .btn--primary` (solid green, min-height 2.875rem, square) and
-  `.btn .btn--text` (underlined green text). One primary per screen.
+  `.btn .btn--text` (underlined green text). One primary per screen: the
+  homepage ladder teaser uses `.btn--text` so the hero keeps the only primary,
+  and `/zebricek/` has only the single primary "Napsat nám".
 - Focus: global `:focus-visible { outline: 2px solid var(--color-green);
   outline-offset: 3px }`, instant, never animated. Footer/lightbox override
   the ring colour to yellow.
@@ -415,6 +477,8 @@ is simply the light theme.
 
 - One `<h1>`; the hero shows headline, one sentence and action above 1280×800.
 - No eyebrow, no tracked caps, no arrow links, no middle dots, no emoji icons.
+  Owner-copy exceptions: the ladder CTA ends with `→` and the TOP 3 standings
+  use 🥇 🥈 🥉 (the ladder teaser uses the same three medals). Leave them.
 - Hero: `TournamentHero` = h1 left + `hero__when` (the yellow `<mark>` and the
   sentence in **one** `<p>`) + actions at the baseline right + photo below.
   Keep the date + sentence in one block (sloplint gate 58 counts blocks).
@@ -422,9 +486,12 @@ is simply the light theme.
   `overflow-wrap: break-word; min-width: 0` (global h1–h4 rule).
 - No `transition: all`; animate only colour/background/underline; all
   transitions are off under `prefers-reduced-motion`.
-- No newsletter form, no signup band, no auth. The page ends on the footer
-  with contacts (id `kontakt`) — a contact, not a lead form. The theme toggle
-  is plain text (`Auto` / `Světlý` / `Tmavý`), not an emoji icon.
+- No newsletter form, no signup band, no auth, and currently **no forms at
+  all**. Joining and reporting ladder results is via the club e-mail
+  (`mailto:`) plus the Lichess team link. Don't reintroduce the old ladder
+  forms without the owner explicitly asking. Every page ends on the footer with
+  contacts (id `kontakt`), which include the Lichess team. The theme toggle is
+  plain text (`Auto` / `Světlý` / `Tmavý`), not an emoji icon.
 - The header logo is the original town crest (`logo.png` → `<Image>` at 36×44,
   2× density, `alt=""` because the wordmark names the link); it is not a drawn
   mark. The old 2×2 CSS checkerboard is gone.
@@ -438,7 +505,7 @@ is simply the light theme.
 row with a rule), `.page-head` (archive heading), `.page-head__lede`,
 `.mark`, `.btn` (+ `--primary`, `--text`), `.prose` and its MDX helpers
 (`.tournament-hero-img`, `.gallery`, `.img-float-right`, `.clearfix`,
-`.card`, `.highlight-box`, `.table-wrapper`), `.skip`.
+`.card`, `.highlight-box`, `.table-wrapper`), `.skip`, `.visually-hidden`.
 
 Component-specific styles stay scoped in the component's `<style>`. The
 header/footer colours live in `Nav.astro`/`Footer.astro` (tokens only).
@@ -457,9 +524,11 @@ Two small scripts, nothing more:
   `.prose` to open; Esc/arrows/backdrop close. It attaches to `[data-lightbox]`
   or `.prose`.
 
-There is no newsletter script and no analytics. Don't add client-side
-JavaScript for reveals or animations — the content must be visible with
-scripting off (without JS the page is the light theme, the toggle is inert).
+`/zebricek/` and the homepage ladder teaser are completely static — no script,
+no fetch, no form. There is no newsletter script and no analytics. Don't add
+client-side JavaScript for reveals or animations — the content must be visible
+with scripting off (without JS the page is the light theme, the toggle is
+inert).
 
 ---
 
@@ -472,7 +541,8 @@ scripting off (without JS the page is the light theme, the toggle is inert).
 - JSON-LD builders in `src/lib/schema.ts`: `organizaceSchema`, `webSchema`,
   `eventSchema(turnaj)` (returns `null` while the date is TBD), `articleSchema(report)`,
   wrapped by `graph()` into `@graph`. Homepage = Organization + WebSite;
-  report = Article; tournament page = Event (only with a date).
+  report = Article; tournament page = Event (only with a date). `/zebricek/`
+  passes only `title` and `description` (no extra JSON-LD type).
 - `sitemap-index.xml` is generated from `astro.config.mjs` with plain
   `sitemap()` — no filter, no redirects.
 - Moved URLs: we don't keep redirects. Remove the old page; old links 404.
@@ -518,9 +588,15 @@ npm i --no-save --package-lock=false puppeteer-core
 CHROME_PATH=<path-to-chrome.exe> node sloplint.mjs --url http://localhost:4322/ --render
 ```
 
-Last run on `/`: **0 FAIL, 3 REFLEX 49b** (long report headlines wrap on small
-screens; waived in the CSS stamp header), 0 WARN. Inner pages only trip the
-length/photo-density heuristics meant for landing pages; the archive, gallery
-and long reports are intentionally lists and long reads. Remember to run
+Last run (December 2026, light theme, starting trio in the ladder): `/` **0
+FAIL, 3 REFLEX 49b** (long report headlines wrap on small screens; waived in
+the CSS stamp header), 0 WARN. `/zebricek/` **0 FAIL, 2 REFLEX 44c/79, 2 WARN**
+(58 reports 93 words in one 1440×900 window — the three steps, table and join
+copy cannot be cut much further; 77 is the landing-page shape heuristic). The
+ladder is a simple single-purpose utility page, not a landing page. When the
+snapshot gains more players or points, re-run the linter: rows add words to
+gate 58. Inner pages generally only trip the length/photo-density heuristics
+meant for landing pages; the archive and long reports are intentionally lists
+and long reads. Remember to run
 `npm ci` afterwards if you installed puppeteer-core (it re-resolves
 Playwright otherwise), and delete the `.hallmark/` screenshots folder.

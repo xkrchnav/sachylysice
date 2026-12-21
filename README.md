@@ -34,12 +34,13 @@ Astro 7 vyžaduje Node `>=22.23.4` (CI používá Node 24).
 
 | Cesta | Co to je |
 | --- | --- |
-| `src/pages/` | domovská stránka, `/reporty/`, `/galerie/`, `/turnaj/…`, `/o-nas/` |
-| `src/components/` | sekce homepage (`TournamentHero`, `LatestReport`, `GalleryTeaser`, `AboutSection`), hlavička a patička, MDX komponenty |
+| `src/pages/` | domovská stránka, `/reporty/`, `/zebricek/`, `/turnaj/…`, `/o-nas/` |
+| `src/components/` | sekce homepage (`TournamentHero`, `LatestReport`, `ZebricekTeaser`, `GalleryTeaser`, `AboutSection`), hlavička a patička, MDX komponenty včetně `StandingsTable` |
 | `src/content/reports/` | **reporty z turnajů**: jeden `.md`/`.mdx` soubor = jeden článek |
 | `src/content/tournaments/` | JSON s nejbližší akcí (hero a `/turnaj/<slug>/`) |
 | `src/layouts/BaseLayout.astro` | `<head>`, SEO, fonty, tokeny a základní CSS |
-| `src/lib/` | reporty, turnaje, údaje o webu, JSON-LD |
+| `src/lib/` | reporty, turnaje, údaje o webu, nastavení žebříčku (`zebricek.ts`), JSON-LD |
+| `src/data/zebricek.json` | startovní pořadí hráčů žebříčku (a volitelné výsledky) |
 | `src/assets/images/` | fotky (Astro je při buildu převede na WebP) |
 | `public/` | favicony, `og/`, `fonts/`, `CNAME`, `robots.txt` |
 
@@ -51,7 +52,22 @@ Astro 7 vyžaduje Node `>=22.23.4` (CI používá Node 24).
 3. `npm run build`.
 
 Report se sám objeví na `/reporty/<slug>/`, v archivu, v bloku „Poslední
-report“ na homepage a (pokud má `gallery`) i na `/galerie/`.
+report“ na homepage a (pokud má `gallery`) v pásu fotek na homepage. Samostatná
+stránka galerie neexistuje – fotky jsou vždy součástí svého reportu.
+
+Výsledkové tabulky reportů se nesázejí ručně: pořadí použijte přes komponentu
+`StandingsTable` (jednotné sloupce Pořadí / Hráč / Body a medaile pro první tři
+místa). Podrobnosti jsou v AGENTS.md §5.1.
+
+## Žebříček
+
+Stránka `/zebricek/` je zatím jednoduchý startovní rebrík bez formulářů,
+tabů a Síně slávy – připravený k okamžitému zveřejnění. Tabulka aktuální
+sezóny se plní ze souboru `src/data/zebricek.json` (na začátku tři hráči
+podle posledního turnaje, bez online profilů a se 0 body). Kdo se chce přidat
+nebo poslat výsledek, napíše na klubový e-mail; odkaz na Lichess tým je
+v boxu na stránce i v patičce webu. Nastavení (e-mail, Lichess tým, sezóna)
+je v `src/lib/zebricek.ts`, podrobnosti v AGENTS.md §5.4.
 
 ## Nasazení
 

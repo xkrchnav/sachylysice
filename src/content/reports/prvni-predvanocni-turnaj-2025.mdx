@@ -24,6 +24,7 @@ import Gallery from "../../components/mdx/Gallery.astro";
 import HighlightBox from "../../components/mdx/HighlightBox.astro";
 import LichessBoard from "../../components/mdx/LichessBoard.astro";
 import ResultsTable from "../../components/mdx/ResultsTable.astro";
+import StandingsTable from "../../components/mdx/StandingsTable.astro";
 
 import oziveniLysice from "../../assets/images/zimni/DSC_7937.jpg";
 import tournamentTable from "../../assets/images/image02.jpg";
@@ -105,28 +106,20 @@ Nakonec si první dvě místa vybojovali otec a&nbsp;syn – Zdeněk Libiš star
 
 <div class="clearfix"></div>
 
-<ResultsTable title="Pořadí po základním kole">
-  <table>
-    <thead>
-      <tr>
-        <th>Pozice</th>
-        <th>Jméno</th>
-        <th>Body</th>
-      </tr>
-    </thead>
-    <tbody>
-      <tr><td>#1</td><td>Zdeněk L. st. (Kunštát)</td><td>4.5</td></tr>
-      <tr><td>#2</td><td>Zdeněk L. ml. (Lysice)</td><td>4.5</td></tr>
-      <tr><td>#3</td><td>Jozef K. (Poproč)</td><td>3</td></tr>
-      <tr><td>#4</td><td>Tomáš B. (Hamry)</td><td>2</td></tr>
-      <tr><td>#5</td><td>Robert T. (Lysice)</td><td>2</td></tr>
-      <tr><td>#6</td><td>Jozef M. (Lysice)</td><td>2</td></tr>
-      <tr><td>#7</td><td>Josef L. ml. (Lysice)</td><td>0.5</td></tr>
-      <tr><td>#8</td><td>Josef L. st. (Lysice)</td><td>0.5</td></tr>
-      <tr><td>#9</td><td>Jiří T. (Lysice)</td><td>0</td></tr>
-    </tbody>
-  </table>
-</ResultsTable>
+<StandingsTable
+  title="Pořadí po základním kole"
+  rows={[
+    ["1", "Zdeněk L. st. (Kunštát)", "4.5"],
+    ["2", "Zdeněk L. ml. (Lysice)", "4.5"],
+    ["3", "Jozef K. (Poproč)", "3"],
+    ["4", "Tomáš B. (Hamry)", "2"],
+    ["5", "Robert T. (Lysice)", "2"],
+    ["6", "Jozef M. (Lysice)", "2"],
+    ["7", "Josef L. ml. (Lysice)", "0.5"],
+    ["8", "Josef L. st. (Lysice)", "0.5"],
+    ["9", "Jiří T. (Lysice)", "0"],
+  ]}
+/>
 
 Podrobné výsledky na [Swiss system](https://swisssystem.org/tournament/6b8d27f2d11e4a72a04a783abed7eae5/standings).
 

@@ -1,0 +1,7 @@
+{
+  "players": [
+    { "id": "leos-sevcik", "name": "Leoš Ševčík", "seed": 1 },
+    { "id": "jiri-kropac", "name": "Jiří Kropáč", "seed": 2 },
+    { "id": "pavel-oliva", "name": "Pavel Oliva", "seed": 3 }
+  ]
+}

@@ -1,0 +1,340 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import Nav from "../../components/Nav.astro";
+import Footer from "../../components/Footer.astro";
+import {
+  formatPoints,
+  getZebricekPlayers,
+  medalFor,
+  zebricek,
+} from "../../lib/zebricek";
+
+const hraci = getZebricekPlayers();
+const startovni = hraci.length > 0 && hraci.every((hrac) => hrac.games === 0);
+
+const title = "Lysický šachový žebříček | Šachy Lysice";
+const description =
+  "Pohodové šachy po celý rok. Žádná povinná kola, žádné honění za body – jen radost ze hry a setkávání.";
+
+const mailtoEmail = `mailto:${zebricek.clubEmail}`;
+const joinHref = `mailto:${zebricek.clubEmail}?subject=${encodeURIComponent("Chci se přidat do žebříčku")}`;
+---
+
+<BaseLayout title={title} description={description}>
+  <Nav />
+
+  <main id="obsah" class="zeb">
+    <div class="container container--narrow">
+      <header class="page-head zeb__head">
+        <h1>Lysický šachový žebříček</h1>
+        <p class="page-head__lede">
+          Pohodové šachy po celý rok. Žádná povinná kola, žádné honění za body
+          – jen radost ze hry a setkávání.
+        </p>
+      </header>
+
+      <section class="zeb-block" aria-labelledby="zeb-jak-title">
+        <h2 id="zeb-jak-title" class="zeb-block__title">Jak to funguje</h2>
+        <ol class="zeb-steps">
+          <li class="zeb-step">
+            <h3>1. Vyzvi hráče</h3>
+            <p>
+              Vyber si soupeře z tabulky a domluvte se spolu – naživo nebo
+              online.
+            </p>
+          </li>
+          <li class="zeb-step">
+            <h3>2. Zahrajte si</h3>
+            <p>
+              Naživo v hospodě či u kávy (s hodinami i bez), nebo z mobilu na
+              Lichess / Chess.com.
+            </p>
+          </li>
+          <li class="zeb-step">
+            <h3>3. Sbírej body</h3>
+            <p>
+              Výhra 3 b, remíza 2 b, prohra 1 b. Počítá se 1 výzva na soupeře za
+              sezónu.
+            </p>
+          </li>
+        </ol>
+      </section>
+
+      <section class="zeb-block" aria-labelledby="zeb-tabulka-title">
+        <h2 id="zeb-tabulka-title" class="visually-hidden">
+          Aktuální žebříček
+        </h2>
+        <p class="zeb-season">
+          Aktuální sezóna: <strong>{zebricek.currentSeason}</strong>
+        </p>
+
+        <div
+          class="zeb-table-wrap"
+          role="region"
+          aria-label={`Tabulka žebříčku – ${zebricek.currentSeason}`}
+          tabindex="0"
+        >
+          <table class="zeb-table">
+            <caption class="visually-hidden">
+              Žebříček hráčů, sezóna {zebricek.currentSeason}
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">#</th>
+                <th scope="col">Hráč</th>
+                <th scope="col" class="zeb-num">Body</th>
+              </tr>
+            </thead>
+            <tbody>
+              {
+                hraci.length > 0 ? (
+                  hraci.map((hrac, index) => {
+                    const medal = medalFor(index + 1);
+                    return (
+                      <tr>
+                        <td class="zeb-rank">
+                          {medal ? (
+                            <span role="img" aria-label={`${index + 1}. místo`}>
+                              {medal}
+                            </span>
+                          ) : (
+                            `#${index + 1}`
+                          )}
+                        </td>
+                        <td class="zeb-name">{hrac.name}</td>
+                        <td class="zeb-num zeb-points">
+                          {formatPoints(hrac.seasonPoints)}
+                        </td>
+                      </tr>
+                    );
+                  })
+                ) : (
+                  <tr class="zeb-table__empty">
+                    <td colspan="3">Zatím tu nikdo není.</td>
+                  </tr>
+                )
+              }
+            </tbody>
+          </table>
+        </div>
+
+        {
+          startovni && (
+            <p class="zeb-note">
+              Startovní pořadí podle posledních turnajů. Body se rozjedou
+              s prvními výzvami.
+            </p>
+          )
+        }
+      </section>
+
+      <section class="zeb-join" aria-labelledby="zeb-join-title">
+        <h2 id="zeb-join-title">Chci se přidat</h2>
+        <p>
+          Máš chuť si zahrát? Napiš nám na{" "}
+          <a href={mailtoEmail}>{zebricek.clubEmail}</a> svoje jméno – klidně
+          i nick z Lichess nebo Chess.com. Přidáme tě do tabulky a můžeš
+          vyzývat.
+        </p>
+        <p>
+          A až odehrajete partii, pošli nám výsledek na stejný e-mail. Hrajeme
+          pro radost, bez motorů.
+        </p>
+        <div class="zeb-join__actions">
+          <a class="btn btn--primary" href={joinHref}>Napsat nám</a>
+          <a
+            class="btn btn--text"
+            href={zebricek.lichessTeamUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Náš Lichess tým
+          </a>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <Footer />
+</BaseLayout>
+
+<style>
+  .zeb {
+    padding-bottom: var(--space-9);
+  }
+
+  .zeb__head {
+    padding-bottom: var(--space-3);
+  }
+
+  .zeb-block {
+    margin-top: var(--space-7);
+  }
+
+  .zeb-block__title {
+    font-size: var(--step-2);
+    line-height: 1.1;
+  }
+
+  /* A — tři jednoduché kroky */
+
+  .zeb-steps {
+    display: grid;
+    gap: var(--space-4);
+    margin-top: var(--space-5);
+    list-style: none;
+  }
+
+  @media (min-width: 44rem) {
+    .zeb-steps {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  .zeb-step {
+    padding: var(--space-5);
+    background: var(--color-paper-2);
+    border: 1px solid var(--color-rule);
+    border-radius: var(--radius);
+  }
+
+  .zeb-step h3 {
+    font-size: var(--step-1);
+    line-height: 1.2;
+  }
+
+  .zeb-step p {
+    margin-top: var(--space-2);
+    max-width: none;
+    font-size: 0.975rem;
+    line-height: 1.55;
+    color: var(--color-ink-soft);
+  }
+
+  /* B — tabulka */
+
+  .zeb-season {
+    margin-bottom: var(--space-3);
+    font-size: 0.975rem;
+    color: var(--color-ink-soft);
+  }
+
+  .zeb-season strong {
+    color: var(--color-ink);
+  }
+
+  .zeb-table-wrap {
+    overflow-x: auto;
+    background: var(--color-paper);
+    border: 1px solid var(--color-rule);
+    border-radius: var(--radius);
+  }
+
+  .zeb-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.95rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .zeb-table th,
+  .zeb-table td {
+    padding: var(--space-3) var(--space-4);
+    text-align: left;
+    vertical-align: middle;
+    border-bottom: 1px solid var(--color-rule);
+  }
+
+  .zeb-table thead th {
+    background: var(--color-paper-2);
+    font-size: var(--step--1);
+    font-weight: 600;
+    color: var(--color-ink-soft);
+    white-space: nowrap;
+  }
+
+  .zeb-table tbody tr:last-child td {
+    border-bottom: 0;
+  }
+
+  .zeb-table th:first-child,
+  .zeb-table td:first-child {
+    padding-left: var(--space-5);
+  }
+
+  .zeb-table th:last-child,
+  .zeb-table td:last-child {
+    padding-right: var(--space-5);
+  }
+
+  .zeb-num {
+    text-align: right !important;
+    white-space: nowrap;
+  }
+
+  .zeb-rank {
+    width: 4.5rem;
+    font-size: 1.15rem;
+    white-space: nowrap;
+  }
+
+  .zeb-name {
+    font-weight: 600;
+  }
+
+  .zeb-points {
+    font-weight: 600;
+  }
+
+  .zeb-table__empty td {
+    padding-block: var(--space-6);
+    text-align: center;
+    color: var(--color-ink-soft);
+  }
+
+  .zeb-note {
+    margin-top: var(--space-3);
+    max-width: none;
+    font-size: var(--step--1);
+    line-height: 1.5;
+    color: var(--color-muted);
+  }
+
+  /* C — jednoduché přidání bez formuláře */
+
+  .zeb-join {
+    display: grid;
+    gap: var(--space-3);
+    justify-items: start;
+    margin-top: var(--space-8);
+    padding: var(--space-6);
+    background: var(--color-paper-2);
+    border: 1px solid var(--color-rule);
+    border-top: 3px solid var(--color-green);
+    border-radius: var(--radius);
+  }
+
+  .zeb-join h2 {
+    font-size: var(--step-2);
+    line-height: 1.1;
+  }
+
+  .zeb-join p {
+    max-width: 58ch;
+    color: var(--color-ink-soft);
+  }
+
+  .zeb-join__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3) var(--space-5);
+    margin-top: var(--space-2);
+  }
+
+  @media (max-width: 40rem) {
+    .zeb-join {
+      padding: var(--space-5);
+    }
+  }
+</style>

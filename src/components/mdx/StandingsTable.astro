@@ -1,0 +1,62 @@
+---
+/**
+ * StandingsTable — the one standings table used by every tournament report.
+ *
+ * Columns, labels and the medal treatment for the top three are fixed here so
+ * all reports look the same. For cross tables (e.g. the castle final) use
+ * ResultsTable directly instead.
+ *
+ * Usage in MDX:
+ *   <StandingsTable
+ *     title="Konečné pořadí turnaje"
+ *     rows={[
+ *       ["1", "Jan N.", "5"],
+ *       ["2", "Petr S.", "4"],
+ *     ]}
+ *   />
+ */
+import ResultsTable from "./ResultsTable.astro";
+
+interface Props {
+  title: string;
+  /** [rank, player, points] — rank without '#', e.g. "1" or "12–13". */
+  rows: Array<[rank: string, player: string, points: string]>;
+}
+
+const { title, rows } = Astro.props;
+const medals = ["🥇", "🥈", "🥉"];
+---
+
+<ResultsTable title={title}>
+  <table>
+    <thead>
+      <tr>
+        <th>Pořadí</th>
+        <th>Hráč</th>
+        <th>Body</th>
+      </tr>
+    </thead>
+    <tbody>
+      {
+        rows.map(([rank, player, points]) => {
+          const medal = medals[Number(rank) - 1];
+          return (
+            <tr>
+              <td>
+                {medal ? (
+                  <span role="img" aria-label={`${rank}. místo`}>
+                    {medal}
+                  </span>
+                ) : (
+                  `#${rank}`
+                )}
+              </td>
+              <td>{player}</td>
+              <td>{points}</td>
+            </tr>
+          );
+        })
+      }
+    </tbody>
+  </table>
+</ResultsTable>
