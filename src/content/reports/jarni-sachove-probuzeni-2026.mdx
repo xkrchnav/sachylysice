@@ -22,7 +22,7 @@ gallery:
 import { Image } from "astro:assets";
 import Gallery from "../../components/mdx/Gallery.astro";
 import HighlightBox from "../../components/mdx/HighlightBox.astro";
-import ResultsTable from "../../components/mdx/ResultsTable.astro";
+import StandingsTable from "../../components/mdx/StandingsTable.astro";
 
 import vejceSachy from "../../assets/images/jarni/vejceSachy.jpeg";
 
@@ -98,27 +98,19 @@ Hra byla tak napínavá, že připravené občerstvení zůstalo téměř netknu
 
 Jak to celé dopadlo, se můžete podívat ve výsledkové tabulce níže. Turnaj ovládl Jakub Müller s&nbsp;plným počtem pěti bodů!
 
-<ResultsTable title="Konečné pořadí turnaje">
-  <table>
-    <thead>
-      <tr>
-        <th>Pozice</th>
-        <th>Jméno</th>
-        <th>Body</th>
-      </tr>
-    </thead>
-    <tbody>
-      <tr><td>🥇</td><td>Jakub Müller (Blansko)</td><td>5</td></tr>
-      <tr><td>🥈</td><td>Jiří Kropáč (Kuřim) O80</td><td>4</td></tr>
-      <tr><td>🥉</td><td>Martin Provazník (Adamov)</td><td>3</td></tr>
-      <tr><td>#4</td><td>Ondřej Fiala (Lysice)</td><td>3</td></tr>
-      <tr><td>#5</td><td>Vojta Švancara (Kunštát) U15</td><td>2</td></tr>
-      <tr><td>#6</td><td>Jozef Mera (Lysice)</td><td>2</td></tr>
-      <tr><td>#7</td><td>Martin Přistal (Havířov!)</td><td>1</td></tr>
-      <tr><td>#8</td><td>Ferdinand M. Fiala (Lysice) U10</td><td>0</td></tr>
-    </tbody>
-  </table>
-</ResultsTable>
+<StandingsTable
+  title="Konečné pořadí turnaje"
+  rows={[
+    ["1", "Jakub Müller (Blansko)", "5"],
+    ["2", "Jiří Kropáč (Kuřim) O80", "4"],
+    ["3", "Martin Provazník (Adamov)", "3"],
+    ["4", "Ondřej Fiala (Lysice)", "3"],
+    ["5", "Vojta Švancara (Kunštát) U15", "2"],
+    ["6", "Jozef Mera (Lysice)", "2"],
+    ["7", "Martin Přistal (Havířov!)", "1"],
+    ["8", "Ferdinand M. Fiala (Lysice) U10", "0"],
+  ]}
+/>
 
 Věkové kategorie: O80 (více než 80 let), U15 (do 15 let), U10 (do 10 let).
 

@@ -23,7 +23,7 @@ gallery:
 
 import { Image } from "astro:assets";
 import Gallery from "../../components/mdx/Gallery.astro";
-import ResultsTable from "../../components/mdx/ResultsTable.astro";
+import StandingsTable from "../../components/mdx/StandingsTable.astro";
 import LichessBoard from "../../components/mdx/LichessBoard.astro";
 
 import hodinyNaMobilu from "../../assets/images/zimni2026/sachove-hodiny-na-mobilu.jpg";
@@ -201,34 +201,26 @@ Vyhlášení jsme vzali tradičně od prvního místa. Pro hráče byly připrav
 
 Celý průběh turnaje – jednotlivá kola, losování i průběžné pořadí – si můžete proklikat na [Swiss Systemu](https://swisssystem.org/tournament/d0107356ed8e442e990075fa62c39db1/rounds). Pro rychlé mrknutí přikládám tabulku konečného pořadí:
 
-<ResultsTable title="Konečné pořadí turnaje">
-  <table>
-    <thead>
-      <tr>
-        <th>Pozice</th>
-        <th>Jméno</th>
-        <th>Body</th>
-      </tr>
-    </thead>
-    <tbody>
-      <tr><td>#1</td><td>Leoš Ševčík</td><td>6</td></tr>
-      <tr><td>#2</td><td>Jiří Kropáč</td><td>4</td></tr>
-      <tr><td>#3</td><td>Pavel Oliva</td><td>4</td></tr>
-      <tr><td>#4</td><td>Daniel Stloukal</td><td>3.5</td></tr>
-      <tr><td>#5</td><td>Vojtěch Švancara</td><td>3.5</td></tr>
-      <tr><td>#6</td><td>Martin Provazník</td><td>3.5</td></tr>
-      <tr><td>#7</td><td>Jozef Krchňavý</td><td>3</td></tr>
-      <tr><td>#8</td><td>Filip Crhák</td><td>2.5</td></tr>
-      <tr><td>#9</td><td>Marek Ševčík</td><td>2.5</td></tr>
-      <tr><td>#10</td><td>Miroslav Vojta</td><td>2.5</td></tr>
-      <tr><td>#11</td><td>Anna Příhodová</td><td>2.5</td></tr>
-      <tr><td>#12–13</td><td>Karel Muchovič</td><td>2.5</td></tr>
-      <tr><td>#12–13</td><td>Jana Vyroubalová</td><td>2.5</td></tr>
-      <tr><td>#14</td><td>Jiří Studýnka</td><td>2</td></tr>
-      <tr><td>#15</td><td>Miroslav Provazník</td><td>0.5</td></tr>
-    </tbody>
-  </table>
-</ResultsTable>
+<StandingsTable
+  title="Konečné pořadí turnaje"
+  rows={[
+    ["1", "Leoš Ševčík", "6"],
+    ["2", "Jiří Kropáč", "4"],
+    ["3", "Pavel Oliva", "4"],
+    ["4", "Daniel Stloukal", "3.5"],
+    ["5", "Vojtěch Švancara", "3.5"],
+    ["6", "Martin Provazník", "3.5"],
+    ["7", "Jozef Krchňavý", "3"],
+    ["8", "Filip Crhák", "2.5"],
+    ["9", "Marek Ševčík", "2.5"],
+    ["10", "Miroslav Vojta", "2.5"],
+    ["11", "Anna Příhodová", "2.5"],
+    ["12–13", "Karel Muchovič", "2.5"],
+    ["12–13", "Jana Vyroubalová", "2.5"],
+    ["14", "Jiří Studýnka", "2"],
+    ["15", "Miroslav Provazník", "0.5"],
+  ]}
+/>
 
 Už podruhé jsem dostal tip na kratší čas na partii, takže vážně zvažuju, že příští rok dáme tempo **10+5**. Mně se turnaj moc líbil, doufám, že vám všem taky, a uvidíme se zase na **Rozkvetlé šachovnici 2027**! 👋
 

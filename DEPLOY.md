@@ -73,12 +73,13 @@ Kořen `sachylysice.cz` je samozřejmě dostupný.
 Přehled složek a pravidel je v [AGENTS.md](AGENTS.md). Ve zkratce:
 
 ```text
-src/pages/                domovská stránka, reporty, galerie, turnaj, o-nas
+src/pages/                domovská stránka, reporty, žebříček, turnaj, o-nas
 src/components/           sekce homepage, hlavička/patička, MDX komponenty
 src/content/reports/      reporty z turnajů (.md/.mdx)
 src/content/tournaments/  nejbližší turnaj (JSON)
+src/data/zebricek.json    startovní pořadí hráčů žebříčku
 src/layouts/BaseLayout.astro   SEO + fonty + tokeny + základní CSS
-src/lib/                  reporty, turnaje, site, schema.org JSON-LD
+src/lib/                  reporty, turnaje, site, žebříček, schema.org JSON-LD
 src/assets/images/        fotky (Astro je optimalizuje na WebP)
 public/                   favicony, og/, fonts/, CNAME, robots.txt
 ```
