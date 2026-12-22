@@ -25,7 +25,7 @@ const hraci = getZebricekPlayers().slice(0, 3);
       </div>
 
       <div class="zeb-teaser__top">
-        <p class="zeb-teaser__label">Výchozí pořadí podle turnajů</p>
+        <p class="zeb-teaser__label">Nejlepší z naší party</p>
         <div>
           {
             hraci.length > 0 ? (
@@ -50,6 +50,11 @@ const hraci = getZebricekPlayers().slice(0, 3);
             )
           }
         </div>
+        <p class="zeb-teaser__note">
+          Žebříček jsme na startu poskládali podle účasti na posledních třech
+          turnajích. Dál už se bude přelézat jen mezi námi – nezávisle na
+          turnajích. Tak pojď do toho!
+        </p>
       </div>
     </div>
   </div>
@@ -106,6 +111,14 @@ const hraci = getZebricekPlayers().slice(0, 3);
     margin-bottom: var(--space-2);
     font-size: var(--step--1);
     font-weight: 600;
+    color: var(--color-muted);
+  }
+
+  .zeb-teaser__note {
+    max-width: 40ch;
+    margin-top: var(--space-3);
+    font-size: var(--step--1);
+    line-height: 1.5;
     color: var(--color-muted);
   }
 
