@@ -1,0 +1,401 @@
+---
+/**
+ * Přihláška na turnaj. Odesílá se přímo do Google Apps Scriptu, který zapisuje
+ * do tabulky (apps-script/prihlasky/Code.gs). Bez JavaScriptu funguje jako
+ * běžný HTML formulář; s JavaScriptem se výsledek zobrazí přímo na stránce.
+ */
+import { site } from "../lib/site";
+import type { Tournament } from "../lib/tournaments";
+import { prihlaskyEndpoint } from "../lib/prihlasky";
+import { getZebricekPlayers } from "../lib/zebricek";
+
+interface Props {
+  turnaj: Tournament;
+}
+
+const { turnaj } = Astro.props;
+const data = turnaj.data;
+const obsazenaJmena = getZebricekPlayers().map((hrac) => hrac.name);
+---
+
+<section class="reg" id="prihlaska" aria-labelledby="prihlaska-title">
+  <h2 class="reg__title" id="prihlaska-title">Přihlásit se na turnaj</h2>
+
+  <form
+    class="reg__form"
+    id="prihlaska-form"
+    method="post"
+    action={prihlaskyEndpoint}
+    data-reg-form
+  >
+    <input type="hidden" name="turnaj" value={data.title} />
+    <input type="hidden" name="token" value="" />
+    <input type="hidden" name="obsazena" value={JSON.stringify(obsazenaJmena)} />
+
+    <div class="reg__hp" aria-hidden="true">
+      <label for="reg-web">Toto pole nevyplňujte</label>
+      <input id="reg-web" name="web" type="text" tabindex="-1" autocomplete="off" />
+    </div>
+
+    <div class="reg__grid">
+      <div class="reg__field reg__field--full">
+        <label for="reg-jmeno">Jméno a příjmení</label>
+        <input
+          id="reg-jmeno"
+          name="jmeno"
+          type="text"
+          autocomplete="name"
+          required
+          maxlength="120"
+        />
+      </div>
+
+      <div class="reg__field">
+        <label for="reg-email">E-mail</label>
+        <input
+          id="reg-email"
+          name="email"
+          type="email"
+          autocomplete="email"
+          inputmode="email"
+          required
+          maxlength="254"
+        />
+      </div>
+
+      <div class="reg__field">
+        <label for="reg-telefon">Telefon</label>
+        <input
+          id="reg-telefon"
+          name="telefon"
+          type="tel"
+          autocomplete="tel"
+          inputmode="tel"
+          required
+          maxlength="40"
+        />
+      </div>
+
+      <div class="reg__field reg__field--full">
+        <label for="reg-nick">
+          Přezdívka do žebříčku <span class="reg__optional">nepovinná</span>
+        </label>
+        <input
+          id="reg-nick"
+          name="nick"
+          type="text"
+          autocomplete="nickname"
+          maxlength="80"
+          placeholder="Jan N."
+          data-reg-nick-input
+        />
+      </div>
+    </div>
+
+    <label class="reg__consent">
+      <input type="checkbox" name="souhlas" value="ano" required />
+      <span>
+        Souhlasím se zpracováním jména, e-mailu a telefonu pro vyřízení
+        přihlášky a komunikaci k turnaji. Souhlasím se zveřejněním svého jména
+        nebo přezdívky ve výsledcích a v žebříčku a s posíláním e-mailového
+        newsletteru.
+      </span>
+    </label>
+    <p class="reg__privacy">
+      Souhlas můžete kdykoli odvolat e-mailem na
+      <a href={`mailto:${site.email}`}>{site.email}</a>.
+    </p>
+
+    <div class="reg__send">
+      <button class="btn btn--primary" type="submit">Odeslat přihlášku</button>
+    </div>
+  </form>
+
+  <p
+    class="reg__status"
+    id="prihlaska-status"
+    role="status"
+    aria-live="polite"
+    tabindex="-1"
+    data-reg-status
+  ></p>
+</section>
+
+<script>
+  import { navrhVerejnehoJmena } from "../lib/prezdivka";
+
+  const formMessages: Record<string, string> = {
+    invalid_email: "Zkontrolujte prosím e-mailovou adresu.",
+    invalid_phone: "Zkontrolujte prosím telefonní číslo.",
+    invalid_name: "Doplňte prosím jméno a příjmení.",
+    invalid_nick: "Zadejte přezdívku, nebo pole nechte prázdné.",
+    nick_taken: "Tuhle přezdívku už někdo používá. Zvolte jinou, nebo pole nechte prázdné.",
+    invalid_turnaj: "Nepodařilo se určit turnaj. Načtěte stránku prosím znovu.",
+    missing_consent: "Bez souhlasu se zpracováním údajů nemůžeme přihlášku uložit.",
+  };
+
+  document
+    .querySelectorAll<HTMLFormElement>("form[data-reg-form]")
+    .forEach((form) => {
+      const status = form.parentElement?.querySelector<HTMLElement>(
+        "[data-reg-status]",
+      );
+      const button = form.querySelector<HTMLButtonElement>(
+        'button[type="submit"]',
+      );
+      const token = form.querySelector<HTMLInputElement>('input[name="token"]');
+      const jmenoInput = form.querySelector<HTMLInputElement>(
+        'input[name="jmeno"]',
+      );
+      const nickInput = form.querySelector<HTMLInputElement>(
+        'input[name="nick"]',
+      );
+
+      if (!status || !button || !token) return;
+
+      function updateNickPlaceholder() {
+        if (!nickInput) return;
+        nickInput.placeholder =
+          navrhVerejnehoJmena(jmenoInput?.value ?? "") || "Jan N.";
+      }
+
+      jmenoInput?.addEventListener("input", updateNickPlaceholder);
+      updateNickPlaceholder();
+
+      function showError(message?: string) {
+        status!.dataset.state = "error";
+        status!.textContent =
+          message ??
+          "Přihlášku se nepodařilo odeslat. Zkuste to prosím znovu, nebo nám napište e-mailem či SMS.";
+        button!.disabled = false;
+      }
+
+      form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+
+        if (!form.checkValidity()) {
+          form.reportValidity();
+          return;
+        }
+
+        const endpoint = form.getAttribute("action");
+        if (!endpoint) return;
+
+        if (!token.value) {
+          token.value =
+            typeof crypto.randomUUID === "function"
+              ? crypto.randomUUID()
+              : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+        }
+
+        const payload = Object.fromEntries(new FormData(form).entries());
+
+        button.disabled = true;
+        status.dataset.state = "pending";
+        status.textContent = "Odesíláme přihlášku…";
+
+        let response: Response;
+        try {
+          response = await fetch(endpoint, {
+            method: "POST",
+            // text/plain je CORS-safelisted, takže prohlížeč neposílá preflight,
+            // který Google Apps Script neumí obsloužit. Tělo je přitom JSON.
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify(payload),
+          });
+        } catch {
+          // Např. když prohlížeč nepustí přečtení odpovědi kvůli CORS. Stejný
+          // token na serveru zajistí, že se přihláška neuloží dvakrát.
+          form.submit();
+          return;
+        }
+
+        let result: { ok?: boolean; error?: string; nick?: string } | null =
+          null;
+        try {
+          result = (await response.json()) as {
+            ok?: boolean;
+            error?: string;
+            nick?: string;
+          };
+        } catch {
+          result = null;
+        }
+
+        if (response.ok && result?.ok === true) {
+          form.hidden = true;
+          status.dataset.state = "ok";
+          status.textContent = result.nick
+            ? `Děkujeme, přihláška dorazila. V žebříčku se objevíte jako ${result.nick}.`
+            : "Děkujeme, přihláška dorazila. Těšíme se na vás na turnaji.";
+          status.focus({ preventScroll: true });
+          return;
+        }
+
+        if (result?.ok === false) {
+          showError(result.error ? formMessages[result.error] : undefined);
+          return;
+        }
+
+        // Neočekávaná odpověď (např. chybná adresa endpointu): zkusit klasické
+        // odeslání formuláře, které zobrazí stránku přímo od Apps Scriptu.
+        form.submit();
+      });
+    });
+</script>
+
+<style>
+  .reg {
+    margin-top: var(--space-7);
+    padding-block: var(--space-5);
+    border-top: 2px solid var(--color-ink-soft);
+    border-bottom: 1px solid var(--color-rule);
+  }
+
+  .reg__title {
+    margin: 0 0 var(--space-3);
+    font-size: var(--step-2);
+    line-height: 1.1;
+  }
+
+  .reg__form {
+    margin-top: var(--space-4);
+  }
+
+  /* Honeypot: pro lidi neviditelné, pro roboty pole k vyplnění. */
+  .reg__hp {
+    position: absolute;
+    left: -10000px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+
+  .reg__grid {
+    display: grid;
+    gap: var(--space-4);
+  }
+
+  @media (min-width: 36rem) {
+    .reg__grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .reg__field--full {
+      grid-column: 1 / -1;
+    }
+  }
+
+  .reg__field {
+    display: grid;
+    gap: var(--space-1);
+    align-content: start;
+  }
+
+  .reg__field label {
+    font-size: var(--step--1);
+    font-weight: 600;
+    line-height: 1.3;
+    color: var(--color-ink);
+  }
+
+  .reg__optional {
+    font-weight: 400;
+    color: var(--color-muted);
+  }
+
+  .reg__field input {
+    width: 100%;
+    min-height: 2.875rem;
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--color-muted);
+    border-radius: var(--radius);
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+    font-family: inherit;
+    font-size: var(--step-0);
+    line-height: 1.3;
+  }
+
+  .reg__field input:hover {
+    border-color: var(--color-green);
+  }
+
+  .reg__field input::placeholder {
+    color: var(--color-muted);
+    opacity: 1;
+  }
+
+  .reg__consent {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: var(--space-3);
+    align-items: start;
+    margin-top: var(--space-5);
+    font-size: 0.975rem;
+    line-height: 1.55;
+    color: var(--color-ink-soft);
+    cursor: pointer;
+  }
+
+  .reg__consent input {
+    width: 1.15rem;
+    height: 1.15rem;
+    margin-top: 0.2rem;
+    accent-color: var(--color-green);
+    cursor: pointer;
+  }
+
+  .reg__privacy {
+    margin: var(--space-2) 0 0;
+    font-size: var(--step--1);
+    line-height: 1.5;
+    color: var(--color-muted);
+  }
+
+  .reg__send {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3) var(--space-4);
+    margin-top: var(--space-5);
+  }
+
+  .reg__send .btn[disabled] {
+    opacity: 0.65;
+    cursor: progress;
+  }
+
+  .reg__status {
+    margin: 0;
+    max-width: 56ch;
+    font-size: 0.975rem;
+    line-height: 1.5;
+  }
+
+  .reg__status:empty {
+    display: none;
+  }
+
+  .reg__status[data-state="pending"] {
+    color: var(--color-muted);
+  }
+
+  .reg__status[data-state="ok"] {
+    margin-top: var(--space-5);
+    padding: var(--space-4) var(--space-5);
+    border-left: 3px solid var(--color-green);
+    background-color: var(--color-paper-2);
+    color: var(--color-ink);
+    font-size: var(--step-0);
+    line-height: 1.55;
+  }
+
+  .reg__status[data-state="error"] {
+    margin-top: var(--space-3);
+    padding-left: var(--space-3);
+    border-left: 3px solid var(--color-walnut);
+    color: var(--color-ink);
+  }
+
+</style>

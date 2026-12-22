@@ -43,8 +43,8 @@ be English.
 
 There is **no test runner** and **no CSS framework**. Do not add Tailwind or a
 UI library unless the owner explicitly asks. JavaScript on the page is limited
-to the theme switcher (inline in `BaseLayout`) and the report lightbox (§7).
-No animation, reveal or analytics scripts.
+to the theme switcher (inline in `BaseLayout`), the report lightbox and the
+tournament registration form (§7). No animation, reveal or analytics scripts.
 
 `playwright` is a devDependency, used ad hoc for screenshot checks. `npm ci`
 uses the lockfile — do not re-resolve it with a plain `npm i <pkg>` (it will
@@ -100,6 +100,8 @@ sachylysice/
 │   ├── make-og.cjs               regenerates public/og/sachylysice.jpg
 │   └── optimize-images.mjs       favicons from logo.png + compresses public/ images
 ├── .github/workflows/astro.yml   CI: build + deploy to GitHub Pages (branch master)
+├── apps-script/prihlasky/        Google Apps Script pro přihlášky → Google Sheets (Code.gs, README)
+├── .env.example                  vzor pro PUBLIC_PRIHLASKY_ENDPOINT (adresa Apps Scriptu)
 ├── .carrd/                       original Carrd export — gitignored, not referenced, safe to delete
 └── src/
     ├── assets/images/            source images, optimised by astro:assets
@@ -111,6 +113,7 @@ sachylysice/
     │   ├── ThemeToggle.astro     text button Auto / Světlý / Tmavý; cycles the theme
     │   ├── Footer.astro          dark walnut band, id="kontakt": contacts + footer nav
     │   ├── TournamentHero.astro  next-event hero: h1, yellow date mark, one sentence, actions, photo
+    │   ├── PrihlaskaForm.astro   tournament registration form (native POST → Apps Script + JS confirmation)
     │   ├── LatestReport.astro    featured newest report + ruled list of older reports
     │   ├── ZebricekTeaser.astro  compact homepage callout with the TOP 3 preview + link to /zebricek/
     │   ├── GalleryTeaser.astro   4-photo row from the newest report that has a gallery
@@ -133,6 +136,8 @@ sachylysice/
     ├── lib/
     │   ├── reports.ts            sorted reports, latest report, gallery source, date formats
     │   ├── tournaments.ts        next upcoming tournament
+    │   ├── prihlasky.ts          PUBLIC_PRIHLASKY_ENDPOINT + CTA/registration helpers
+    │   ├── prezdivka.ts          fallback public nick (first name + surname initial), shared algorithm
     │   ├── site.ts               site name, URL, description, contacts
     │   ├── zebricek.ts           ladder settings (e-mail, Lichess team) + player normalisation
     │   └── schema.ts             schema.org JSON-LD builders
@@ -316,6 +321,7 @@ typography and rules, only the columns differ.
   "tempo": "Rapid 15+10",
   "system": "Švýcarský systém",
   "lead": "Turnaj v Lysickém Jablíčku pro každého, kdo si chce zahrát.",
+  "registration": true,
   "ctaLabel": "Chci hrát",
   "ctaHref": "mailto:info@sachylysice.cz?subject=Název turnaje RRRR – přihláška",
   "secondaryCtaLabel": "Podrobnosti o turnaji",
@@ -336,6 +342,23 @@ typography and rules, only the columns differ.
   `<time>` mark, the Event JSON-LD is emitted, and `dateNote` should be updated.
 - `ctaHref` may be `mailto:`, `tel:`, `sms:` or an internal path. Internal
   paths must keep the trailing slash.
+- `registration: true` turns on the tournament registration form. When the
+  build has `PUBLIC_PRIHLASKY_ENDPOINT`, “Chci hrát” on the homepage and the
+  tournament page leads to `/turnaj/<slug>/#prihlaska`; the form posts to the
+  Apps Script web app that appends one row to the Google Sheet (see
+  `apps-script/prihlasky/README.md`). Without the endpoint the form is hidden
+  and both CTAs fall back to `ctaHref` (the e-mail link). The form always
+  requires name, e-mail, phone and GDPR consent. The public nick is optional:
+  when left empty the server derives `first name + surname initial` (Jan N.),
+  adds a number on collision, and checks uniqueness against `Zadany_Nick` and
+  `Verejne_Jmeno` in the sheet plus the current ladder roster (hidden field
+  `obsazena` built from `src/data/zebricek.json`). A custom duplicate nick is
+  rejected, never silently changed. The script only writes columns A:G; the
+  manual columns `Stav`, `Hrac_ID`, `Verejne_Jmeno` stay untouched. Keep the
+  form to one clear path with minimal copy (the owner removed the extra
+  e-mail/SMS choice from the form on purpose). The nickname algorithm lives
+  twice, in `src/lib/prezdivka.ts` and in `apps-script/prihlasky/Code.gs`;
+  change both.
 - `imageCaption` is the small line under the photo: a fact, not a sales line.
 
 ### 5.3 Adding a report in 30 seconds
@@ -480,12 +503,13 @@ is simply the light theme.
   `overflow-wrap: break-word; min-width: 0` (global h1–h4 rule).
 - No `transition: all`; animate only colour/background/underline; all
   transitions are off under `prefers-reduced-motion`.
-- No newsletter form, no signup band, no auth, and currently **no forms at
-  all**. Joining and reporting ladder results is via the club e-mail
-  (`mailto:`) plus the Lichess team link. Don't reintroduce the old ladder
-  forms without the owner explicitly asking. Every page ends on the footer with
-  contacts (id `kontakt`), which include the Lichess team. The theme toggle is
-  plain text (`Auto` / `Světlý` / `Tmavý`), not an emoji icon.
+- No newsletter form, no signup band, no auth. The **only** form is the
+  tournament registration on `/turnaj/<slug>/` (§5.2); joining and reporting
+  ladder results stays via the club e-mail (`mailto:`) plus the Lichess team
+  link. Don't reintroduce the old ladder forms without the owner explicitly
+  asking. Every page ends on the footer with contacts (id `kontakt`), which
+  include the Lichess team. The theme toggle is plain text (`Auto` / `Světlý`
+  / `Tmavý`), not an emoji icon.
 - The header logo is the original town crest (`logo.png` → `<Image>` at 36×44,
   2× density, `alt=""` because the wordmark names the link); it is not a drawn
   mark. The old 2×2 CSS checkerboard is gone.
@@ -508,7 +532,7 @@ header/footer colours live in `Nav.astro`/`Footer.astro` (tokens only).
 
 ## 7. JavaScript
 
-Two small scripts, nothing more:
+Three small scripts, nothing more:
 
 - **Theme** — inline `is:inline` in `BaseLayout`'s `<head>` (the anti-flash
   script; see §6 Theme) plus the `ThemeToggle` button. Cycle:
@@ -517,12 +541,20 @@ Two small scripts, nothing more:
 - **Lightbox** — `src/components/mdx/Lightbox.astro`: click any image inside
   `.prose` to open; Esc/arrows/backdrop close. It attaches to `[data-lightbox]`
   or `.prose`.
+- **Přihláška** — inline in `src/components/PrihlaskaForm.astro`. The form is a
+  normal HTML POST to the Apps Script endpoint, so it works without JS. With
+  JS it sends the same fields as JSON via `fetch` (`Content-Type: text/plain`
+  to avoid a CORS preflight) and shows the confirmation in the page; if the
+  fetch fails, it falls back to the native submit. A hidden honeypot field and
+  a one-time token are handled in `apps-script/prihlasky/Code.gs`. The
+  endpoint comes from `PUBLIC_PRIHLASKY_ENDPOINT` at build time; never hardcode
+  a Sheet URL or a secret in the HTML.
 
 `/zebricek/` and the homepage ladder teaser are completely static — no script,
 no fetch, no form. There is no newsletter script and no analytics. Don't add
 client-side JavaScript for reveals or animations — the content must be visible
 with scripting off (without JS the page is the light theme, the toggle is
-inert).
+inert; the registration form still posts natively).
 
 ---
 
@@ -567,6 +599,11 @@ inert).
   (`report: přidán <název turnaje RRRR>`).
 - Never commit `dist/`, `.astro/`, `node_modules/`, `.carrd/` or `.hallmark/`.
 - Run `npm run build` locally before pushing.
+- Registration needs the `PUBLIC_PRIHLASKY_ENDPOINT` build variable (GitHub
+  Actions → Variables, or local `.env`; template in `.env.example`) with the
+  deployed Apps Script `/exec` URL. Without it `npm run build` still passes and
+  the site keeps the e-mail fallback. The URL is public (it ships in the HTML),
+  so it is a variable, not a secret.
 
 ---
 

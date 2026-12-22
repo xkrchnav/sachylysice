@@ -11,6 +11,7 @@
   "tempo": "Rapid 10+5",
   "system": "Švýcarský systém",
   "lead": "Turnaj v Lysickém Jablíčku pro každého, kdo si chce zahrát.",
+  "registration": true,
   "ctaLabel": "Chci hrát",
   "ctaHref": "mailto:info@sachylysice.cz?subject=Rozkvetlá šachovnice 2027 – přihláška",
   "secondaryCtaLabel": "Podrobnosti o turnaji",

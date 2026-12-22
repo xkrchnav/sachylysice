@@ -57,6 +57,29 @@ Web záměrně nemá přesměrovávací stránky ani pravidla v `_redirects`. St
 adresy (`/kronika/…`, dřívější landing page turnaje) po redesignu vracejí 404.
 Kořen `sachylysice.cz` je samozřejmě dostupný.
 
+## Přihlášky na turnaje (Google Sheets)
+
+Formulář na stránce turnaje posílá přihlášky přímo do Google Apps Scriptu,
+který zapisuje řádky do připravené tabulky (`Datum`, `Turnaj`, `Zadane_Jmeno`,
+`Zadany_Email`, `Zadany_Telefon`, `Zadany_Nick`, `Souhlas_GDPR`).
+Skript a podrobný návod jsou v [`apps-script/prihlasky/`](apps-script/prihlasky/README.md).
+
+1. V tabulce otevřete **Rozšíření → Apps Script**, vložte `Code.gs` a nasaďte
+   ho jako webovou aplikaci (*Spustit jako: já*, *Kdo má přístup: Kdokoli*).
+   Zkopírujte URL končící na `/exec`.
+2. V GitHubu **Settings → Secrets and variables → Actions → Variables** přidejte
+   proměnnou `PUBLIC_PRIHLASKY_ENDPOINT` s touto URL (není to tajemství,
+   adresa je ve zdrojáku stránky).
+3. Znovu spusťte workflow, případně pushněte do `master`. Workflow proměnnou
+   předá do `astro build`.
+
+Lokálně stačí mít stejnou proměnnou v `.env` (vzor je v `.env.example`).
+Dokud proměnná chybí, formulář se nezobrazí a „Chci hrát“ vede na záložní
+e-mail z turnajového JSONu. Po zapnutí vede „Chci hrát“ jednoznačně na
+formulář. Skript zapisuje jen do sloupců A:G; ruční sloupce `Stav`,
+`Hrac_ID`, `Verejne_Jmeno` nechává být a používá je jen pro kontrolu
+jedinečnosti přezdívky.
+
 ## Alternativa: Cloudflare Pages
 
 1. Cloudflare dashboard → **Workers & Pages → Create → Pages → Connect to Git**.
@@ -74,13 +97,15 @@ Přehled složek a pravidel je v [AGENTS.md](AGENTS.md). Ve zkratce:
 
 ```text
 src/pages/                domovská stránka, reporty, žebříček, turnaj, o-nas
-src/components/           sekce homepage, hlavička/patička, MDX komponenty
+src/components/           sekce homepage, hlavička/patička, přihláška, MDX komponenty
+src/lib/prihlasky.ts      adresa Apps Scriptu a odkazy na přihlášku
 src/content/reports/      reporty z turnajů (.md/.mdx)
 src/content/tournaments/  nejbližší turnaj (JSON)
 src/data/zebricek.json    startovní pořadí hráčů žebříčku
 src/layouts/BaseLayout.astro   SEO + fonty + tokeny + základní CSS
 src/lib/                  reporty, turnaje, site, žebříček, schema.org JSON-LD
 src/assets/images/        fotky (Astro je optimalizuje na WebP)
+apps-script/prihlasky/    Google Apps Script pro přihlášky do Google Sheets
 public/                   favicony, og/, fonts/, CNAME, robots.txt
 ```
 
@@ -96,8 +121,9 @@ public/                   favicony, og/, fonts/, CNAME, robots.txt
   zelená, žlutá). Žádný Tailwind, žádné stíny ani karty.
 - **Self-hostovaná písma** Newsreader (display) a Hanken Grotesk (text) jako
   woff2 v `public/fonts/`, preload jen pro latin-ext.
-- **Minimální JavaScript**: jediný skript je lightbox v reportech. Žádný
-  přepínač motivu, žádný newsletter formulář, žádná animace při scrollu.
+- **Minimální JavaScript**: přepínač motivu, lightbox v reportech a potvrzení
+  přihlášky přímo na stránce. Formulář přihlášky funguje i bez JavaScriptu,
+  žádná animace při scrollu ani analytics.
 - **Sémantické HTML** a JSON-LD (`Organization`, `WebSite`, `Article`,
   `Event`) pro vyhledávače.
 - **Designová pravidla** podle Hallmarku jsou v AGENTS.md §6 (žádné

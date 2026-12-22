@@ -6,6 +6,8 @@ import Footer from "../../components/Footer.astro";
 import { Image } from "astro:assets";
 import { tournamentDate } from "../../lib/tournaments";
 import { eventSchema } from "../../lib/schema";
+import PrihlaskaForm from "../../components/PrihlaskaForm.astro";
+import { registrationHref, registrationOpen } from "../../lib/prihlasky";
 
 export async function getStaticPaths() {
   const turnaje = await getCollection("tournaments");
@@ -22,6 +24,8 @@ const datum = data.date;
 const title = `${data.title} | Šachy Lysice`;
 const description = `${data.dateNote}. ${data.lead}`;
 const mapaUrl = `https://mapy.com/cs/turisticka?q=${encodeURIComponent(data.address)}`;
+const ctaHref = registrationHref(turnaj);
+const onlinePrihlaska = registrationOpen(turnaj);
 
 const fakta = [
   { popis: "Místo", hodnota: data.venue },
@@ -65,7 +69,7 @@ const schema = eventSchema(turnaj);
           </div>
 
           <div class="t-head__actions">
-            <a class="btn btn--primary" href={data.ctaHref}>{data.ctaLabel}</a>
+            <a class="btn btn--primary" href={ctaHref}>{data.ctaLabel}</a>
             <a
               class="btn btn--text"
               href={mapaUrl}
@@ -109,6 +113,8 @@ const schema = eventSchema(turnaj);
               ))
             }
           </dl>
+
+          {onlinePrihlaska && <PrihlaskaForm turnaj={turnaj} />}
 
           <h2>Co si vzít s sebou</h2>
           <ul>

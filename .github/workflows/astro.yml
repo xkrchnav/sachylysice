@@ -69,6 +69,10 @@ jobs:
         run: ${{ steps.detect-package-manager.outputs.manager }} ${{ steps.detect-package-manager.outputs.command }}
         working-directory: ${{ env.BUILD_PATH }}
       - name: Build with Astro
+        env:
+          # Adresa nasazené přihlášky (Google Apps Script). Když není
+          # nastavená, web použije záložní e-mailový odkaz.
+          PUBLIC_PRIHLASKY_ENDPOINT: ${{ vars.PUBLIC_PRIHLASKY_ENDPOINT }}
         run: |
           ${{ steps.detect-package-manager.outputs.runner }} astro build \
             --site "${{ steps.pages.outputs.origin }}" \

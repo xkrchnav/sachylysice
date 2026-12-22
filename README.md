@@ -43,6 +43,7 @@ Astro 7 vyžaduje Node `>=22.23.4` (CI používá Node 24).
 | `src/data/zebricek.json` | startovní pořadí hráčů žebříčku (a volitelné výsledky) |
 | `src/assets/images/` | fotky (Astro je při buildu převede na WebP) |
 | `public/` | favicony, `og/`, `fonts/`, `CNAME`, `robots.txt` |
+| `apps-script/prihlasky/` | Google Apps Script pro přihlášky na turnaje → Google Sheets |
 
 ## Přidání reportu
 
@@ -58,6 +59,20 @@ stránka galerie neexistuje – fotky jsou vždy součástí svého reportu.
 Výsledkové tabulky reportů se nesázejí ručně: pořadí použijte přes komponentu
 `StandingsTable` (jednotné sloupce Pořadí / Hráč / Body a medaile pro první tři
 místa). Podrobnosti jsou v AGENTS.md §5.1.
+
+## Přihlášky na turnaje
+
+Na stránce turnaje je minimalistický formulář s povinným jménem, e-mailem,
+telefonem a souhlasem GDPR. Přezdívka do žebříčku je nepovinná – když ji hráč
+nevyplní, vytvoří se z křestního jména a iniciály příjmení (`Jan N.`) a při
+kolizi s hráčem v tabulce nebo v žebříčku dostane číslo. Odesílá se do Google
+Apps Scriptu, který přidá řádek do připravené Google tabulky. Skript a návod
+k nasazení jsou v
+[`apps-script/prihlasky/README.md`](apps-script/prihlasky/README.md).
+
+Adresa Apps Scriptu se webu předává při buildu jako `PUBLIC_PRIHLASKY_ENDPOINT`
+(lokálně v `.env`, na GitHubu jako Actions variable). Bez ní se formulář
+nezobrazí a „Chci hrát“ použije záložní e-mailový odkaz.
 
 ## Žebříček
 

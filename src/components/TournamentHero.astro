@@ -7,6 +7,7 @@
 import { Image } from "astro:assets";
 import type { Tournament } from "../lib/tournaments";
 import { tournamentHref, tournamentDate } from "../lib/tournaments";
+import { registrationHref } from "../lib/prihlasky";
 
 interface Props {
   turnaj: Tournament;
@@ -16,6 +17,7 @@ const { turnaj } = Astro.props;
 const data = turnaj.data;
 const datum = data.date;
 const podrobnosti = data.secondaryCtaHref ?? tournamentHref(turnaj);
+const ctaHref = registrationHref(turnaj);
 ---
 
 <section class="hero" aria-labelledby="hero-title">
@@ -37,7 +39,7 @@ const podrobnosti = data.secondaryCtaHref ?? tournamentHref(turnaj);
       </p>
 
       <div class="hero__actions">
-        <a class="btn btn--primary" href={data.ctaHref}>{data.ctaLabel}</a>
+        <a class="btn btn--primary" href={ctaHref}>{data.ctaLabel}</a>
         <a class="btn btn--text" href={podrobnosti}>
           {data.secondaryCtaLabel ?? "Podrobnosti o turnaji"}
         </a>

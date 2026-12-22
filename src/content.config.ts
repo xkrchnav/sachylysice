@@ -52,6 +52,8 @@ const tournaments = defineCollection({
       tempo: z.string().optional(),
       system: z.string().optional(),
       lead: z.string(),
+      /** true = na stránce turnaje se ukáže online přihláška (vyžaduje PUBLIC_PRIHLASKY_ENDPOINT). */
+      registration: z.boolean().default(false),
       ctaLabel: z.string().default("Chci hrát"),
       ctaHref: z.string(),
       secondaryCtaLabel: z.string().optional(),
