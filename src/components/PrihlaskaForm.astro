@@ -7,7 +7,6 @@
 import { site } from "../lib/site";
 import type { Tournament } from "../lib/tournaments";
 import { prihlaskyEndpoint } from "../lib/prihlasky";
-import { getZebricekPlayers } from "../lib/zebricek";
 
 interface Props {
   turnaj: Tournament;
@@ -15,7 +14,6 @@ interface Props {
 
 const { turnaj } = Astro.props;
 const data = turnaj.data;
-const obsazenaJmena = getZebricekPlayers().map((hrac) => hrac.name);
 ---
 
 <section class="reg" id="prihlaska" aria-labelledby="prihlaska-title">
@@ -30,7 +28,6 @@ const obsazenaJmena = getZebricekPlayers().map((hrac) => hrac.name);
   >
     <input type="hidden" name="turnaj" value={data.title} />
     <input type="hidden" name="token" value="" />
-    <input type="hidden" name="obsazena" value={JSON.stringify(obsazenaJmena)} />
 
     <div class="reg__hp" aria-hidden="true">
       <label for="reg-web">Toto pole nevyplňujte</label>
@@ -128,8 +125,6 @@ const obsazenaJmena = getZebricekPlayers().map((hrac) => hrac.name);
     invalid_email: "Zkontrolujte prosím e-mailovou adresu.",
     invalid_phone: "Zkontrolujte prosím telefonní číslo.",
     invalid_name: "Doplňte prosím jméno a příjmení.",
-    invalid_nick: "Zadejte přezdívku, nebo pole nechte prázdné.",
-    nick_taken: "Tuhle přezdívku už někdo používá. Zvolte jinou, nebo pole nechte prázdné.",
     invalid_turnaj: "Nepodařilo se určit turnaj. Načtěte stránku prosím znovu.",
     missing_consent: "Bez souhlasu se zpracováním údajů nemůžeme přihlášku uložit.",
   };
@@ -210,13 +205,11 @@ const obsazenaJmena = getZebricekPlayers().map((hrac) => hrac.name);
           return;
         }
 
-        let result: { ok?: boolean; error?: string; nick?: string } | null =
-          null;
+        let result: { ok?: boolean; error?: string } | null = null;
         try {
           result = (await response.json()) as {
             ok?: boolean;
             error?: string;
-            nick?: string;
           };
         } catch {
           result = null;
@@ -225,9 +218,8 @@ const obsazenaJmena = getZebricekPlayers().map((hrac) => hrac.name);
         if (response.ok && result?.ok === true) {
           form.hidden = true;
           status.dataset.state = "ok";
-          status.textContent = result.nick
-            ? `Děkujeme, přihláška dorazila. V žebříčku se objevíte jako ${result.nick}.`
-            : "Děkujeme, přihláška dorazila. Těšíme se na vás na turnaji.";
+          status.textContent =
+            "Děkujeme za přihlášku. Těšíme se na vás na turnaji.";
           status.focus({ preventScroll: true });
           return;
         }

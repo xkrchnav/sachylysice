@@ -42,32 +42,6 @@ var MAX_LENGTHS = {
   nick: 80,
 };
 
-/** Tituly a přívlastky, které se do automatické přezdívky nepočítají. */
-var TITULY = {
-  ing: true,
-  mgr: true,
-  mudr: true,
-  judr: true,
-  phdr: true,
-  rndr: true,
-  bc: true,
-  bca: true,
-  dis: true,
-  csc: true,
-  dr: true,
-  prof: true,
-  doc: true,
-  mba: true,
-  phd: true,
-  dba: true,
-  ml: true,
-  st: true,
-  mladsi: true,
-  starsi: true,
-  jun: true,
-  sen: true,
-};
-
 function doGet() {
   return htmlPage_(
     "Přihlášky fungují",
@@ -91,8 +65,10 @@ function doPost(e) {
       return response_(json, { ok: true });
     }
 
-    var nick = saveRegistration_(payload);
-    return response_(json, { ok: true, nick: nick });
+    saveRegistration_(payload);
+    // Žádná kontrola proti existujícím hráčům – přezdívky a párování
+    // organizátor řeší ručně v tabulce. Web jen poděkuje.
+    return response_(json, { ok: true });
   } catch (err) {
     console.error(
       "Přihlášku se nepodařilo uložit: " + (err && err.stack ? err.stack : err)
@@ -134,10 +110,6 @@ function saveRegistration_(payload) {
   var telefon = required_(payload.telefon, "telefon", "invalid_phone");
   var nickOdHrace = clean_(payload.nick, MAX_LENGTHS.nick);
 
-  if (!nickKey_(jmeno)) {
-    fail_("invalid_name");
-  }
-
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     fail_("invalid_email");
   }
@@ -149,10 +121,6 @@ function saveRegistration_(payload) {
 
   if (!isConsent_(payload.souhlas)) {
     fail_("missing_consent");
-  }
-
-  if (nickOdHrace && !nickKey_(nickOdHrace)) {
-    fail_("invalid_nick");
   }
 
   // Token posílá formulář. Chrání proti dvojímu uložení, když se první
@@ -167,32 +135,10 @@ function saveRegistration_(payload) {
   lock.waitLock(15000);
   try {
     if (cacheKey) {
-      var ulozenyNick = cache.get(cacheKey);
-      if (ulozenyNick) return ulozenyNick;
+      if (cache.get(cacheKey)) return;
     }
 
     var sheet = getSheet_();
-    var pouzite = usedNicks_(sheet);
-    var zeZebricku = webNicks_(payload);
-    for (var z = 0; z < zeZebricku.length; z++) {
-      var webKey = nickKey_(zeZebricku[z]);
-      if (webKey) pouzite[webKey] = true;
-    }
-
-    var nick;
-
-    if (nickOdHrace) {
-      // Vlastní přezdívka se nikdy nemění potichu. Když je obsazená, hráč
-      // dostane jasnou zprávu a může zvolit jinou (nebo pole nechat prázdné).
-      if (pouzite[nickKey_(nickOdHrace)]) {
-        fail_("nick_taken");
-      }
-      nick = nickOdHrace;
-    } else {
-      // Prázdné pole = křestní jméno + iniciála příjmení. Při kolizi se
-      // přidá pořadové číslo, takže přezdívka zůstane vždy jedinečná.
-      nick = freeNick_(navrhNicku_(jmeno), pouzite);
-    }
 
     var row = sheet.getLastRow() + 1;
     var range = sheet.getRange(row, 1, 1, HEADERS.length);
@@ -207,116 +153,17 @@ function saveRegistration_(payload) {
         jmeno,
         email,
         telefon,
-        nick,
+        nickOdHrace,
         "Ano",
       ],
     ]);
 
     if (cacheKey) {
-      cache.put(cacheKey, nick, 21600);
+      cache.put(cacheKey, "1", 21600);
     }
-    return nick;
   } finally {
     lock.releaseLock();
   }
-}
-
-/** Vrátí seznam už použitých veřejných jmen ze sloupců Zadany_Nick a Verejne_Jmeno. */
-function usedNicks_(sheet) {
-  var lastRow = sheet.getLastRow();
-  if (lastRow < 2) return {};
-
-  var lastColumn = sheet.getLastColumn();
-  var header = sheet.getRange(1, 1, 1, lastColumn).getDisplayValues()[0];
-  var columns = [];
-
-  for (var c = 0; c < header.length; c++) {
-    var nazev = String(header[c]).trim();
-    if (nazev === "Zadany_Nick" || nazev === "Verejne_Jmeno") {
-      columns.push(c);
-    }
-  }
-
-  var used = {};
-  if (!columns.length) return used;
-
-  var values = sheet.getRange(2, 1, lastRow - 1, lastColumn).getDisplayValues();
-  for (var r = 0; r < values.length; r++) {
-    for (var i = 0; i < columns.length; i++) {
-      var key = nickKey_(values[r][columns[i]]);
-      if (key) used[key] = true;
-    }
-  }
-  return used;
-}
-
-/**
- * Jména, která jsou právě v žebříčku na webu. Formulář je posílá jako skryté
- * pole `obsazena` (veřejný seznam z /zebricek/), aby se nová přezdívka
- * neshodovala ani se stávajícím hráčem, který v tabulce přihlášek není.
- */
-function webNicks_(payload) {
-  var raw = payload.obsazena;
-
-  if (Object.prototype.toString.call(raw) === "[object Array]") {
-    return raw.slice(0, 1000);
-  }
-  if (typeof raw !== "string" || raw.length > 20000) return [];
-
-  try {
-    var parsed = JSON.parse(raw);
-    return Object.prototype.toString.call(parsed) === "[object Array]"
-      ? parsed.slice(0, 1000)
-      : [];
-  } catch (err) {
-    return [];
-  }
-}
-
-/** "Jan Novák" → "Jan N."; tituly a přívlastky typu Ing., ml. se přeskočí. */
-function navrhNicku_(jmeno) {
-  var slova = clean_(jmeno, 200).split(" ").filter(function (slovo) {
-    return !!slovo;
-  });
-  var bezTitulu = [];
-
-  for (var i = 0; i < slova.length; i++) {
-    if (!TITULY[nickKey_(slova[i])]) bezTitulu.push(slova[i]);
-  }
-
-  var jmena = bezTitulu.length ? bezTitulu : slova;
-  if (!jmena.length) return "";
-
-  var krestni = jmena[0];
-  var prvni = krestni.charAt(0).toUpperCase() + krestni.slice(1);
-  if (jmena.length === 1) return prvni;
-
-  var prijmeni = jmena[jmena.length - 1];
-  return prvni + " " + prijmeni.charAt(0).toUpperCase() + ".";
-}
-
-function freeNick_(zaklad, used) {
-  if (!used[nickKey_(zaklad)]) return zaklad;
-
-  for (var cislo = 2; cislo < 10000; cislo++) {
-    var kandidat = zaklad + " " + cislo;
-    if (!used[nickKey_(kandidat)]) return kandidat;
-  }
-
-  fail_("nick_taken");
-}
-
-/**
- * Klíč pro porovnávání přezdívek: bez diakritiky, velikosti písmen,
- * interpunkce a přebytečných mezer. Stejný algoritmus je v src/lib/prezdivka.ts.
- */
-function nickKey_(value) {
-  return String(value == null ? "" : value)
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/[^\p{L}\p{N}]+/gu, " ")
-    .trim();
 }
 
 function getSheet_() {
@@ -468,15 +315,10 @@ function response_(json, result) {
   }
 
   if (result.ok) {
-    var zprava =
-      "Těšíme se na vás na turnaji. Kdyby bylo potřeba něco doplnit, ozveme se.";
-    if (result.nick) {
-      zprava = "V žebříčku se objevíte jako " + result.nick + ". " + zprava;
-    }
     return htmlPage_(
-      "Děkujeme",
-      "Děkujeme, přihláška dorazila.",
-      zprava,
+      "Děkujeme za přihlášku",
+      "Děkujeme za přihlášku.",
+      "Těšíme se na vás na turnaji.",
       false
     );
   }
@@ -500,10 +342,6 @@ function errorMessage_(code) {
       return "Zkontrolujte prosím telefonní číslo.";
     case "invalid_name":
       return "Doplňte prosím jméno a příjmení.";
-    case "invalid_nick":
-      return "Zadejte přezdívku, nebo pole nechte prázdné.";
-    case "nick_taken":
-      return "Tuhle přezdívku už někdo používá. Zvolte jinou, nebo pole nechte prázdné.";
     case "invalid_turnaj":
       return "Nepodařilo se určit turnaj.";
     case "missing_consent":

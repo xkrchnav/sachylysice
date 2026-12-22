@@ -348,17 +348,17 @@ typography and rules, only the columns differ.
   Apps Script web app that appends one row to the Google Sheet (see
   `apps-script/prihlasky/README.md`). Without the endpoint the form is hidden
   and both CTAs fall back to `ctaHref` (the e-mail link). The form always
-  requires name, e-mail, phone and GDPR consent. The public nick is optional:
-  when left empty the server derives `first name + surname initial` (Jan N.),
-  adds a number on collision, and checks uniqueness against `Zadany_Nick` and
-  `Verejne_Jmeno` in the sheet plus the current ladder roster (hidden field
-  `obsazena` built from `src/data/zebricek.json`). A custom duplicate nick is
-  rejected, never silently changed. The script only writes columns A:G; the
-  manual columns `Stav`, `Hrac_ID`, `Verejne_Jmeno` stay untouched. Keep the
-  form to one clear path with minimal copy (the owner removed the extra
-  e-mail/SMS choice from the form on purpose). The nickname algorithm lives
-  twice, in `src/lib/prezdivka.ts` and in `apps-script/prihlasky/Code.gs`;
-  change both.
+  requires name, e-mail, phone and GDPR consent. The public nick is optional
+  and the server stores it as typed (empty stays empty). **The script does not
+  search or validate against existing players at all** — no uniqueness check
+  against the sheet or the ladder, no generated nick, no `nick_taken` error.
+  It just appends the row and thanks the visitor; the organizer pairs players
+  manually in the sheet and resolves collisions at the tournament. The script
+  only writes columns A:G; the manual columns `Stav`, `Hrac_ID`,
+  `Verejne_Jmeno` stay untouched and are not read. Keep the form to one clear
+  path with minimal copy (the owner removed the extra e-mail/SMS choice from
+  the form on purpose). `src/lib/prezdivka.ts` is only a client-side
+  placeholder suggestion in the form, not a server lookup.
 - `imageCaption` is the small line under the photo: a fact, not a sales line.
 
 ### 5.3 Adding a report in 30 seconds

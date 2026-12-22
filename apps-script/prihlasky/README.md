@@ -15,26 +15,17 @@ V listu `Prihlasy` používá prvních sedm:
 | `Zadane_Jmeno` | celé jméno z jednoho pole, nerozdělené na jméno a příjmení |
 | `Zadany_Email` | e-mail z formuláře |
 | `Zadany_Telefon` | telefon z formuláře |
-| `Zadany_Nick` | výsledná přezdívka pro výsledky a žebříček (viz níže) |
+| `Zadany_Nick` | přezdívka, kterou hráč vyplnil (nebo prázdné pole) |
 | `Souhlas_GDPR` | `Ano` |
 
-**Přezdívka:** hráč ji nemusí vyplnit. Když pole nechá prázdné, skript vytvoří
-`křestní jméno + iniciála příjmení` – například z `Jan Novák` vznikne `Jan N.`.
-Tituly (`Ing.`, `Mgr.`) a přívlastky (`ml.`, `st.`) se přeskakují. Pokud už
-takové jméno někdo používá, přidá se číslo: `Jan N. 2`, `Jan N. 3`…
-Vlastní vyplněnou přezdívku skript potichu nemění; když je obsazená, vrátí
-chybu a hráč zvolí jinou, nebo pole nechá prázdné.
-
-Jedinečnost se porovnává bez ohledu na velikost písmen, diakritiku a
-interpunkci proti hodnotám ve sloupcích `Zadany_Nick` a `Verejne_Jmeno`
-a také proti jménům aktuálního žebříčku (`src/data/zebricek.json`), která
-formulář posílá ve skrytém poli `obsazena`. Do `Zadany_Nick` se vždy zapíše
-výsledná přezdívka (i automaticky vytvořená).
+**Žádná kontrola proti existujícím hráčům.** Skript přihlášku jen uloží
+a poděkuje. Do `Zadany_Nick` zapíše přesně to, co hráč vyplnil (bez okolních
+mezer); prázdné pole nechá prázdné. Přezdívky, párování ani případné
+duplicity organizátor řeší ručně v tabulce nebo osobně na turnaji.
 
 **Sloupce navíc:** `Stav`, `Hrac_ID`, `Verejne_Jmeno` a případné další sloupce
-vpravo skript nepřepisuje – zapisuje jen do `A:G`. Sloupec `Verejne_Jmeno`
-jen čte kvůli kontrole jedinečnosti. Prvních sedm hlaviček musí být přesně
-v uvedeném pořadí.
+vpravo skript nepřepisuje ani nečte – zapisuje jen do `A:G`. Prvních sedm
+hlaviček musí být přesně v uvedeném pořadí.
 
 E-mail ani telefon se nikde na webu nezveřejňují. Přihláška se uloží jen
 s vyplněným jménem, e-mailem, telefonem a zaškrtnutým souhlasem. Všechny
@@ -90,9 +81,9 @@ formulář.
 
 ## Test a změny
 
-1. Otevřete stránku turnaje, vyplňte formulář a zkontrolujte nový řádek
-   v tabulce. Formulář po úspěchu napíše „Děkujeme, přihláška dorazila.
-   V žebříčku se objevíte jako …“.
+1. Otevřete stránku turnaje, vyplňte formulář a zkontrolujte nový řádek
+   v tabulce. Formulář po úspěchu napíše „Děkujeme za přihlášku. Těšíme se
+   na vás na turnaji.“
 2. Když se řádek neobjeví, otevřete v Apps Scriptu **Spouštění** (Executions),
    klikněte na záznam `doPost` a podívejte se do **Logů**. Skript chyby
    zachytává, aby je mohl vrátit webu, takže spuštění může být označené jako
