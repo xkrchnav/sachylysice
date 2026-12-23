@@ -1,6 +1,6 @@
 import { site } from "./site";
 import { coverOf, reportHref, type Report } from "./reports";
-import { tournamentHref, type Tournament } from "./tournaments";
+import { tournamentHref, tournamentStart, type Tournament } from "./tournaments";
 
 /** Organizace = komunita Šachy Lysice. Bez adresy, bez otvírací doby – žádný LocalBusiness. */
 export const organizaceSchema = {
@@ -36,13 +36,16 @@ export function eventSchema(turnaj: Tournament) {
 
   const url = `${site.url}${tournamentHref(turnaj)}`;
   const obrazek = turnaj.data.image?.src;
+  const start = tournamentStart(turnaj);
 
   return {
     "@type": "Event",
     "@id": `${url}#event`,
     name: turnaj.data.title,
     description: turnaj.data.lead,
-    startDate: datum.toISOString(),
+    // S pevným časem začátku posíláme skutečný okamžik v Europe/Prague;
+    // bez něj jen datum, aby JSON-LD netvrdil půlnoc jako začátek akce.
+    startDate: start ? start.toISOString() : datum.toISOString().slice(0, 10),
     eventStatus: "https://schema.org/EventScheduled",
     eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
     inLanguage: "cs",
@@ -61,7 +64,10 @@ export function eventSchema(turnaj: Tournament) {
         addressCountry: "CZ",
       },
     },
-    organizer: { "@id": `${site.url}/#organizace` },
+    organizer: {
+      "@type": "Person",
+      name: "Jozef Mera",
+    },
   };
 }
 

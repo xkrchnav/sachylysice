@@ -3,12 +3,14 @@ import BaseLayout from "../../layouts/BaseLayout.astro";
 import Nav from "../../components/Nav.astro";
 import Footer from "../../components/Footer.astro";
 import {
+  getZebricekMatches,
   getZebricekPlayers,
   medalFor,
   zebricek,
 } from "../../lib/zebricek";
 
 const hraci = getZebricekPlayers();
+const partie = getZebricekMatches(hraci);
 
 const title = "Lysický šachový žebříček | Šachy Lysice";
 const description =
@@ -32,15 +34,32 @@ const joinHref = `mailto:${zebricek.clubEmail}?subject=${encodeURIComponent("Chc
         </p>
       </header>
 
+      {
+        partie.length > 0 && (
+          <section class="zeb-block zeb-live" aria-labelledby="zeb-live-title">
+            <h2 id="zeb-live-title" class="zeb-block__title">
+              Rozehrané partie
+            </h2>
+            <ol class="zeb-live__list">
+              {partie.map((match, index) => (
+                <li class="zeb-live__match">
+                  <span class="zeb-live__no">{index + 1}</span>
+                  <span class="zeb-live__pair">
+                    <span class="zeb-live__player">{match.first.name}</span>
+                    <span class="zeb-live__sep" aria-hidden="true">–</span>
+                    <span class="zeb-live__player">{match.second.name}</span>
+                  </span>
+                </li>
+              ))}
+            </ol>
+          </section>
+        )
+      }
+
       <section class="zeb-block" aria-labelledby="zeb-tabulka-title">
         <h2 id="zeb-tabulka-title" class="zeb-block__title">
           Aktuální žebříček
         </h2>
-        <p class="zeb-ladder-note">
-          Vyzvat můžeš kohokoli maximálně o&nbsp;3 místa nad sebou. Noví hráči
-          začínají na spodním konci žebříčku.
-        </p>
-
         <div
           class="zeb-table-wrap"
           role="region"
@@ -90,130 +109,58 @@ const joinHref = `mailto:${zebricek.clubEmail}?subject=${encodeURIComponent("Chc
 
       <section class="zeb-block" aria-labelledby="zeb-pravidla-title">
         <h2 id="zeb-pravidla-title" class="visually-hidden">
-          Jak vyzvat a pravidla Lysického žebříčku
+          Jak vyzvat a pravidla žebříčku
         </h2>
         <details class="zeb-rules">
           <summary>Jak vyzvat a pravidla žebříčku</summary>
           <div class="zeb-rules__body">
-            <h3>Jak vyzvat</h3>
-            <ol>
-              <li>
-                <strong>Vyber si soupeře:</strong> V tabulce můžeš vyzvat
-                kohokoli maximálně o 3 místa nad sebou. Hráče pod sebou vyzývat
-                nemusíš – ti vyzývají tebe.
-              </li>
-              <li>
-                <strong>Napiš organizátorovi:</strong> Přes Lichess fórum,
-                WhatsApp nebo zprávu. Uveď, koho vyzýváš a jaký formát
-                preferuješ. Organizátor vás propojí a domluvíte termín.
-              </li>
-              <li>
-                <strong>Odehrajte a nahlaste:</strong> Na partii je 14 dní. Když
-                vyhraješ jako vyzyvatel, posouváš se na místo soupeře; remíza
-                nebo výhra obhájce pořadím nehne. Výsledek pošli organizátorovi.
-              </li>
-            </ol>
+            <h3>1. Vyber si soupeře</h3>
             <p>
-              Po prohře nemůžeš stejného soupeře hned vyzvat znovu. Když vyzvaný
-              bez omluvy neodpoví nebo odmítne hrát, končí zápas kontumací ve
-              prospěch vyzyvatele.
+              Vyzvat můžeš kohokoli maximálně o 3 místa nad sebou (např. 8.
+              vyzývá 7., 6. nebo 5.). Noví hráči začínají na konci tabulky.
             </p>
 
-            <hr />
-
-            <h3>Pravidla Lysického žebříčku</h3>
+            <h3>2. Pošli výzvu</h3>
             <p>
-              Lysický žebříček je pohodová přelízačka pro Lysice a okolí.
-              Výchozí pořadí je sestaveno podle bodů z našich dosavadních živých
-              turnajů. Cílem je bavit se šachy mezi turnaji a postupně se
-              probojovat co nejvýše!
+              Napiš organizátorovi (WhatsApp, Lichess fórum nebo e-mail), koho
+              vyzýváš a jaký formát chceš hrát. Organizátor vás propojí.
+            </p>
+            <p>
+              E-mail, telefon i Lichess tým najdeš v{" "}
+              <a href="#kontakt">patičce webu</a>. Zatím to jde ručně – až se to
+              chytí, přibude i formulář přímo tady na webu.
             </p>
 
-            <h3>1. Kdo může hrát?</h3>
+            <h3>3. Domluvte se a odehrajte</h3>
+            <p>
+              <strong>Kde a jak:</strong> Naživo i online (Lichess, Chess.com) –
+              rapid, bleskovka nebo korespondenční šach (2–3 dny na tah).
+            </p>
+            <p>
+              <strong>Časové pravidlo:</strong> Vyzvaný by se měl do 7 dní ozvat
+              a domluvit termín (nebo partii rovnou rozehrát). Pokud bez omluvy
+              nereaguje, vyhrává vyzyvatel kontumačně.
+            </p>
+            <p>
+              <strong>Hlídání průběhu:</strong> U delších (např. korespondenčních)
+              partií nevadí, když trvají déle než 14 dní. Pokud se ale delší dobu
+              nic neděje, organizátor se hráčům připomene, aby žebříček
+              nezamrzl.
+            </p>
+
+            <h3>4. Výsledek a posun</h3>
+            <p>Výsledek (nebo odkaz na partii) pošlete organizátorovi:</p>
             <ul>
               <li>
-                Všichni z Lysic a okolí, ale rádi přivítáme i <strong>přespolní
-                hráče či členy z Lichessu</strong>.
+                <strong>Vyhraje vyzyvatel:</strong> Posouvá se na místo
+                poraženého (ostatní mezi nimi klesají o 1 místo).
               </li>
               <li>
-                Podmínka je jediná: <strong>spolehlivost a slušná komunikace</strong>.
-                Pokud se domluví termín, platí. Hráči, kteří nekomunikují nebo
-                dělají „mrtvého brouka“, v žebříčku nezůstanou.
-              </li>
-              <li>Noví hráči začínají na spodním konci žebříčku.</li>
-            </ul>
-
-            <h3>2. Koho mohu vyzvat?</h3>
-            <ul>
-              <li>
-                Můžeš vyzvat kteréhokoliv hráče, který je v žebříčku <strong>maximálně
-                o 3 místa nad tebou</strong> (např. 8. v pořadí může vyzvat 7., 6.
-                nebo 5.).
+                <strong>Výhra obhájce nebo remíza:</strong> Pořadí zůstává.
               </li>
               <li>
-                Hráče přímo pod sebou vyzývat nemusíš – ti naopak vyzývají tebe.
-              </li>
-            </ul>
-
-            <h3>3. Jak probíhá výzva? (Spojka je organizátor)</h3>
-            <ol>
-              <li>
-                <strong>Nahlášení výzvy:</strong> Dáš vědět organizátorovi (přes
-                Lichess fórum, WhatsApp nebo zprávu), koho vyzýváš a jaký formát
-                preferuješ.
-              </li>
-              <li>
-                <strong>Propojení:</strong> Organizátor vyzvaného kontaktuje:
-                <em>„Vyzývá tě [Jméno] na [formát], domluvte se na termínu.“</em>
-              </li>
-              <li>
-                <strong>Výsledek:</strong> Po dohrání nahlásíte výsledek (nebo
-                pošlete odkaz na partii) a žebříček se na webu upraví.
-              </li>
-            </ol>
-
-            <h3>4. Kde a jak se hraje? (Úplná svoboda)</h3>
-            <p>Formát záleží čistě na domluvě obou hráčů:</p>
-            <ul>
-              <li>
-                <strong>Naživo:</strong> V hospůdce, na zahradě, u kávy nebo
-                v parku.
-              </li>
-              <li><strong>Online:</strong> Přes Lichess nebo Chess.com.</li>
-              <li>
-                <strong>Tempo:</strong> Klasický rapid (15 min), bleskovka, nebo
-                pohodový korespondenční šach (2–3 dny na tah).
-              </li>
-            </ul>
-
-            <h3>5. Pravidlo aktivity a „kontumace“ (Čištění žebříčku)</h3>
-            <p>Aby žebříček nezamrzl a nahoře neseděli neaktivní hráči:</p>
-            <ul>
-              <li>
-                Vyzvaný hráč má <strong>14 dní</strong> na to, aby partii odehrál
-                (nebo se domluvil na konkrétním termínu).
-              </li>
-              <li>
-                <strong>Pokud vyzvaný bez omluvy neodpoví nebo odmítne hrát:</strong>
-                Zápas končí <strong>kontumací</strong> ve prospěch vyzyvatele.
-                Vyzyvatel se posouvá na jeho místo a neaktivní hráč klesá dolů.
-              </li>
-            </ul>
-
-            <h3>6. Co se stane po zápase?</h3>
-            <ul>
-              <li>
-                <strong>Pokud vyhraje vyzyvatel:</strong> Posouvá se na místo
-                poraženého. Poražený a všichni mezi nimi klesají o jedno místo
-                níže.
-              </li>
-              <li>
-                <strong>Pokud vyhraje obhájce (nebo remíza):</strong> Pořadí
-                v žebříčku zůstává beze změny.
-              </li>
-              <li>
-                <strong>Odveta:</strong> Poražený nemůže stejného soupeře vyzvat
-                okamžitě – musí nejdříve odehrát zápas s někým jiným.
+                <strong>Odveta:</strong> Poražený musí před další výzvou stejného
+                soupeře odehrát alespoň jednu partii s někým jiným.
               </li>
             </ul>
           </div>
@@ -230,7 +177,7 @@ const joinHref = `mailto:${zebricek.clubEmail}?subject=${encodeURIComponent("Chc
         </p>
         <p>
           A až odehraješ partii, pošli nám výsledek na stejný e-mail. Hrajeme pro
-          radost, bez motorů.
+          radost.
         </p>
         <div class="zeb-join__actions">
           <a class="btn btn--primary" href={joinHref}>Napsat nám</a>
@@ -268,16 +215,66 @@ const joinHref = `mailto:${zebricek.clubEmail}?subject=${encodeURIComponent("Chc
     line-height: 1.1;
   }
 
-  /* A — tabulka žebříčku */
+  /* A — aktuální dvojice nad tabulkou */
 
-  .zeb-ladder-note {
-    margin-top: var(--space-2);
-    margin-bottom: var(--space-4);
-    max-width: none;
-    font-size: 0.975rem;
-    line-height: 1.55;
-    color: var(--color-ink-soft);
+  .zeb-live__list {
+    display: grid;
+    margin-top: var(--space-4);
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid var(--color-rule);
   }
+
+  @media (min-width: 44rem) {
+    .zeb-live__list {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: var(--space-6);
+    }
+  }
+
+  .zeb-live__match {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-width: 0;
+    padding-block: var(--space-3);
+    border-bottom: 1px solid var(--color-rule);
+  }
+
+  .zeb-live__no {
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    width: 1.55rem;
+    height: 1.55rem;
+    background: var(--color-yellow);
+    border-radius: var(--radius);
+    color: var(--color-on-yellow);
+    font-size: var(--step--1);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+  }
+
+  .zeb-live__pair {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 var(--space-2);
+    min-width: 0;
+  }
+
+  .zeb-live__player {
+    font-weight: 600;
+    color: var(--color-ink);
+    overflow-wrap: anywhere;
+  }
+
+  .zeb-live__sep {
+    color: var(--color-muted);
+  }
+
+  /* A — tabulka žebříčku */
 
   .zeb-table-wrap {
     overflow-x: auto;
@@ -404,13 +401,6 @@ const joinHref = `mailto:${zebricek.clubEmail}?subject=${encodeURIComponent("Chc
     font-size: var(--step-1);
     line-height: 1.2;
     color: var(--color-ink);
-  }
-
-  .zeb-rules__body hr {
-    width: 100%;
-    margin-block: var(--space-2);
-    border: 0;
-    border-top: 1px solid var(--color-rule);
   }
 
   .zeb-rules__body p {

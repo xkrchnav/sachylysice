@@ -4,7 +4,7 @@ import BaseLayout from "../../layouts/BaseLayout.astro";
 import Nav from "../../components/Nav.astro";
 import Footer from "../../components/Footer.astro";
 import { Image } from "astro:assets";
-import { tournamentDate } from "../../lib/tournaments";
+import { calendarHref, tournamentDate } from "../../lib/tournaments";
 import { eventSchema } from "../../lib/schema";
 import PrihlaskaForm from "../../components/PrihlaskaForm.astro";
 import { registrationHref, registrationOpen } from "../../lib/prihlasky";
@@ -22,12 +22,17 @@ const data = turnaj.data;
 const datum = data.date;
 
 const title = `${data.title} | Šachy Lysice`;
-const description = `${data.dateNote}. ${data.lead}`;
+const description = `${data.dateNote}.${data.time ? ` ${data.time}.` : ""} ${data.lead}`;
 const mapaUrl = `https://mapy.com/cs/turisticka?q=${encodeURIComponent(data.address)}`;
 const ctaHref = registrationHref(turnaj);
 const onlinePrihlaska = registrationOpen(turnaj);
+const icsHref = datum ? calendarHref(turnaj) : undefined;
 
 const fakta = [
+  { popis: "Kdy", hodnota: data.dateNote },
+  data.startTime || data.time
+    ? { popis: "Čas", hodnota: data.startTime ?? data.time }
+    : null,
   { popis: "Místo", hodnota: data.venue },
   { popis: "Adresa", hodnota: data.address },
   data.entry ? { popis: "Vstup", hodnota: data.entry } : null,
@@ -45,6 +50,7 @@ const schema = eventSchema(turnaj);
   ogImage={data.image?.src}
   ogType="event"
   jsonLd={schema ? [schema] : []}
+  calendarHref={icsHref}
 >
   <Nav />
 
@@ -70,6 +76,13 @@ const schema = eventSchema(turnaj);
 
           <div class="t-head__actions">
             <a class="btn btn--primary" href={ctaHref}>{data.ctaLabel}</a>
+            {
+              icsHref && (
+                <a class="btn btn--text" href={icsHref} download>
+                  Přidat do kalendáře (.ics)
+                </a>
+              )
+            }
             <a
               class="btn btn--text"
               href={mapaUrl}

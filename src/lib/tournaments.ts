@@ -25,6 +25,38 @@ export function tournamentHref(turnaj: Tournament): string {
   return `/turnaj/${turnaj.id}/`;
 }
 
+/** Adresa .ics souboru generovaného endpointem src/pages/turnaj/[slug].ics.ts. */
+export function calendarHref(turnaj: Tournament): string {
+  return `/turnaj/${turnaj.id}.ics`;
+}
+
+/** Posun časového pásma Europe/Prague v daném okamžiku, např. "+02:00". */
+function prazskyPosun(okamzik: Date): string {
+  const nazev = new Intl.DateTimeFormat("en-US", {
+    timeZone: "Europe/Prague",
+    timeZoneName: "longOffset",
+  })
+    .formatToParts(okamzik)
+    .find((polozka) => polozka.type === "timeZoneName")?.value;
+
+  return nazev?.replace("GMT", "") || "+00:00";
+}
+
+/**
+ * Přesný okamžik začátku turnaje v Europe/Prague. Vrací undefined, když turnaj
+ * nemá datum nebo strukturovaný čas začátku (startTime).
+ */
+export function tournamentStart(turnaj: Tournament): Date | undefined {
+  const datum = turnaj.data.date;
+  const cas = turnaj.data.startTime;
+  if (!datum || !cas) return undefined;
+
+  const den = datum.toISOString().slice(0, 10);
+  // Posun bereme v poledne UTC, tedy mimo přechod letního času.
+  const posun = prazskyPosun(new Date(`${den}T12:00:00Z`));
+  return new Date(`${den}T${cas}:00${posun}`);
+}
+
 const datumFormat = new Intl.DateTimeFormat("cs-CZ", {
   weekday: "long",
   day: "numeric",

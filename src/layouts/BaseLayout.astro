@@ -8,6 +8,8 @@ interface Props {
   ogType?: "website" | "event" | "article";
   /** Jeden nebo víc schema.org objektů; zabalí se do @graph */
   jsonLd?: object[];
+  /** Cesta k .ics souboru, pokud stránka nabízí kalendářní událost. */
+  calendarHref?: string;
 }
 
 import { site } from "../lib/site";
@@ -19,6 +21,7 @@ const {
   ogImage = "/og/sachylysice.jpg",
   ogType = "website",
   jsonLd = [],
+  calendarHref,
 } = Astro.props;
 
 // Kanonická URL vždy se zakončujícím lomítkem.
@@ -35,6 +38,7 @@ const obrazekAbs = new URL(ogImage, Astro.site ?? site.url).href;
     <meta name="color-scheme" content="light dark" />
     <meta name="description" content={description} />
     <link rel="canonical" href={kanonicka} />
+    {calendarHref && <link rel="alternate" type="text/calendar" href={calendarHref} />}
     <meta property="og:site_name" content={site.nazev} />
     <meta property="og:title" content={title} />
     <meta property="og:type" content={ogType} />

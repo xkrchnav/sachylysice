@@ -5,8 +5,8 @@ import snapshot from "../data/zebricek.json";
  *
  * Žebříček je pohodová přelízačka pro Lysice a okolí: pořadí se mění podle
  * odehraných výzev. Výchozí pořadí je v src/data/zebricek.json — upravuj
- * ho tam (pořadí řádků = pořadí v žebříčku). Žádné formuláře ani externí
- * sheet zatím nejsou napojené.
+ * ho tam (pořadí řádků = pořadí v žebříčku). Volitelné `matches` drží dvojice
+ * jmen, které se právě hrají; pořadí v poli = pořadí na stránce.
  */
 export const zebricek = {
   clubEmail: "info@sachylysice.cz",
@@ -16,8 +16,11 @@ export const zebricek = {
 export interface ZebricekPlayer {
   id: string;
   name: string;
-  /** Pořadí v žebříčku (1 = nejvýš). Vychází z pořadí v JSON. */
-  seed: number;
+}
+
+export interface ZebricekMatch {
+  first: ZebricekPlayer;
+  second: ZebricekPlayer;
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -38,8 +41,8 @@ function slugify(value: string): string {
 }
 
 /**
- * Přijme buď pole hráčů, nebo objekt { players: [...] }. Pořadí v JSON je
- * pořadím v žebříčku; volitelný `seed` ho může explicitně přebít.
+ * Přijme buď pole jmen, nebo objekt { players: [...] }. Pořadí v JSON je
+ * pořadím v žebříčku.
  */
 export function normalizePlayers(raw: unknown): ZebricekPlayer[] {
   const list = Array.isArray(raw)
@@ -52,21 +55,56 @@ export function normalizePlayers(raw: unknown): ZebricekPlayer[] {
   const usedIds = new Set<string>();
 
   list.forEach((item, index) => {
-    if (!isRecord(item)) return;
-    const name = textOf(item.name);
+    const name = textOf(item);
     if (!name) return;
 
-    let id = textOf(item.id) || `${slugify(name)}-${index + 1}`;
+    let id = `${slugify(name)}-${index + 1}`;
     while (usedIds.has(id)) id = `${id}-${index + 1}`;
     usedIds.add(id);
 
-    const seed = typeof item.seed === "number" && item.seed > 0 ? item.seed : index + 1;
-    players.push({ id, name, seed });
+    players.push({ id, name });
   });
 
-  return players.sort(
-    (a, b) => a.seed - b.seed || a.name.localeCompare(b.name, "cs"),
-  );
+  return players;
+}
+
+/**
+ * Načte dvojice z `matches` a ověří, že obě jména přesně odpovídají hráčům
+ * v žebříčku. Chybný zápis schválně zastaví build s jasnou chybou.
+ */
+export function normalizeMatches(
+  raw: unknown,
+  players: ZebricekPlayer[],
+): ZebricekMatch[] {
+  const list = isRecord(raw) && Array.isArray(raw.matches) ? raw.matches : [];
+  const byName = new Map(players.map((player) => [player.name, player]));
+
+  return list.map((item, index) => {
+    if (!Array.isArray(item) || item.length !== 2) {
+      throw new Error(
+        `zebricek.json: matches[${index}] musí být dvojice jmen, např. ["Jan N.", "Petr S."].`,
+      );
+    }
+
+    const first = byName.get(textOf(item[0]));
+    const second = byName.get(textOf(item[1]));
+    if (!first || !second) {
+      const missing = item
+        .filter((value) => !byName.has(textOf(value)))
+        .map((value) => `"${textOf(value)}"`)
+        .join(", ");
+      throw new Error(
+        `zebricek.json: matches[${index}] obsahuje neznámého hráče: ${missing}.`,
+      );
+    }
+    if (first.id === second.id) {
+      throw new Error(
+        `zebricek.json: matches[${index}] obsahuje stejného hráče dvakrát.`,
+      );
+    }
+
+    return { first, second };
+  });
 }
 
 const medals = ["🥇", "🥈", "🥉"] as const;
@@ -79,4 +117,9 @@ export function medalFor(position: number): string | undefined {
 /** Hráči ze startovního snapshotu v src/data/zebricek.json. */
 export function getZebricekPlayers(): ZebricekPlayer[] {
   return normalizePlayers(snapshot);
+}
+
+/** Aktuální dvojice z `matches` v src/data/zebricek.json. */
+export function getZebricekMatches(players: ZebricekPlayer[]): ZebricekMatch[] {
+  return normalizeMatches(snapshot, players);
 }

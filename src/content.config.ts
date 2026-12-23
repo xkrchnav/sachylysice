@@ -45,6 +45,11 @@ const tournaments = defineCollection({
       date: z.coerce.date().nullable().optional(),
       dateNote: z.string(),
       time: z.string().optional(),
+      /** Pevný čas začátku ve formátu HH:MM (Europe/Prague) pro .ics a JSON-LD. */
+      startTime: z
+        .string()
+        .regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Čas začátku musí být ve formátu HH:MM")
+        .optional(),
       venue: z.string(),
       address: z.string(),
       entry: z.string().optional(),
