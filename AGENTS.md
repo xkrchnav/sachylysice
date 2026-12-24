@@ -381,16 +381,25 @@ Původní složitější návrh (tři formuláře, Síň slávy, dlouhé accordi
 žádost ownera zahozen; vracej ho jen po výslovném zadání a postupně.
 
 - `src/lib/zebricek.ts` drží jen `clubEmail`, `lichessTeamUrl`, normalizaci
-  hráčů a `medalFor`. Žádné body se nepočítají — pořadí je dáno pozicí.
+  hráčů, `medalFor` a český popis posunu. Žádné body se nepočítají — pořadí
+  je dáno pozicí.
 - `src/data/zebricek.json` je jediný zdroj pořadí. **Pořadí řádků v JSON je
   pořadím v žebříčku** (první řádek = 1. místo). Naplněných je 29 hráčů podle
   seznamu od ownera (výchozí pořadí z dosavadních živých turnajů).
-- Formát: `{ "players": [{ "name": "Jiří K." }, …] }`. `name` je povinné,
-  `id` se doplní ze jména. Volitelný `seed` (číslo > 0) přebije pořadí v JSON.
-- Posun hráče v žebříčku = přehození řádků v JSON (nebo změna `seed`)
-  a commit. Žádná administrace ani build skript nejsou potřeba.
-- Tabulka má jen sloupce `#` a `Hráč`; první tři mají medaile. Na stránce
-  **nejsou** online profily ani body. Noví hráči patří na konec JSONu.
+- Formát: `{ "players": [{ "name": "Jiří K.", "positionChange": 0,
+  "matchesPlayed": 0 }, …], "matches": [] }`. `name` je povinné, `id` se
+  doplní ze jména. `positionChange` je celé číslo: kladné = hráč stoupl,
+  záporné = klesl, 0 = bez změny. `matchesPlayed` je nezáporný celkový počet
+  odehraných zápasů v žebříčku. Chybějící číselné údaje se berou jako 0,
+  neplatné hodnoty zastaví build.
+- Posun hráče v žebříčku = přehození řádků v JSON a commit. Spolu s ním se
+  aktualizuje `positionChange` a `matchesPlayed`; žádná administrace ani
+  build skript nejsou potřeba.
+- Tabulka má sloupce `#`, `Hráč` a `Zápasy`; první tři mají medaile. U pořadí
+  je poslední změna pozice: větší zelená šipka nahoru pro postup, menší
+  neutrální šipka dolů s počtem míst pro pokles, pomlčka pro bez změny.
+  Na stránce **nejsou** online profily ani body. Noví hráči patří na konec
+  JSONu.
 - **Pravidla** jsou v `<details class="zeb-rules">` v
   `src/pages/zebricek/index.astro` (česká copy ownera): výzva max. 3 místa
   nad sebou, 14 dní na partii, kontumace ve prospěch vyzyvatele, výhra

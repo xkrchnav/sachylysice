@@ -5,8 +5,10 @@ import snapshot from "../data/zebricek.json";
  *
  * Žebříček je pohodová přelízačka pro Lysice a okolí: pořadí se mění podle
  * odehraných výzev. Výchozí pořadí je v src/data/zebricek.json — upravuj
- * ho tam (pořadí řádků = pořadí v žebříčku). Volitelné `matches` drží dvojice
- * jmen, které se právě hrají; pořadí v poli = pořadí na stránce.
+ * ho tam (pořadí řádků = pořadí v žebříčku). U každého hráče se ukládá
+ * poslední změna pozice a celkový počet odehraných zápasů. Volitelné
+ * `matches` drží dvojice jmen, které se právě hrají; pořadí v poli =
+ * pořadí na stránce.
  */
 export const zebricek = {
   clubEmail: "info@sachylysice.cz",
@@ -16,6 +18,10 @@ export const zebricek = {
 export interface ZebricekPlayer {
   id: string;
   name: string;
+  /** Poslední změna pozice: kladná = postup, záporná = pokles, 0 = bez změny. */
+  positionChange: number;
+  /** Celkový počet odehraných zápasů v žebříčku. */
+  matchesPlayed: number;
 }
 
 export interface ZebricekMatch {
@@ -40,9 +46,31 @@ function slugify(value: string): string {
   );
 }
 
+function readPositionChange(value: unknown, path: string): number {
+  if (value === undefined) return 0;
+  if (typeof value !== "number" || !Number.isInteger(value)) {
+    throw new Error(
+      `zebricek.json: ${path}.positionChange musí být celé číslo (kladné = postup, záporné = pokles).`,
+    );
+  }
+  // JSON může obsahovat -0; v UI i datech ji sjednotíme na 0.
+  return value === 0 ? 0 : value;
+}
+
+function readMatchesPlayed(value: unknown, path: string): number {
+  if (value === undefined) return 0;
+  if (typeof value !== "number" || !Number.isInteger(value) || value < 0) {
+    throw new Error(
+      `zebricek.json: ${path}.matchesPlayed musí být nezáporné celé číslo.`,
+    );
+  }
+  return value;
+}
+
 /**
- * Přijme buď pole jmen, nebo objekt { players: [...] }. Pořadí v JSON je
- * pořadím v žebříčku.
+ * Přijme objekt { players: [...] } s hráči jako objekty, případně pole jmen
+ * (starší zápis, posun i zápasy se doplní nulou). Pořadí v JSON je pořadím
+ * v žebříčku. Neplatné číselné údaje schválně zastaví build.
  */
 export function normalizePlayers(raw: unknown): ZebricekPlayer[] {
   const list = Array.isArray(raw)
@@ -55,14 +83,31 @@ export function normalizePlayers(raw: unknown): ZebricekPlayer[] {
   const usedIds = new Set<string>();
 
   list.forEach((item, index) => {
-    const name = textOf(item);
+    let name = "";
+    let positionChange = 0;
+    let matchesPlayed = 0;
+
+    if (typeof item === "string") {
+      name = item.trim();
+    } else if (isRecord(item)) {
+      name = textOf(item.name);
+      positionChange = readPositionChange(
+        item.positionChange,
+        `players[${index}]`,
+      );
+      matchesPlayed = readMatchesPlayed(
+        item.matchesPlayed,
+        `players[${index}]`,
+      );
+    }
+
     if (!name) return;
 
     let id = `${slugify(name)}-${index + 1}`;
     while (usedIds.has(id)) id = `${id}-${index + 1}`;
     usedIds.add(id);
 
-    players.push({ id, name });
+    players.push({ id, name, positionChange, matchesPlayed });
   });
 
   return players;
@@ -112,6 +157,17 @@ const medals = ["🥇", "🥈", "🥉"] as const;
 /** Medaile pro první tři místa; ostatní dostanou `undefined`. */
 export function medalFor(position: number): string | undefined {
   return medals[position - 1];
+}
+
+/** Český popis poslední změny pozice (i pro čtečky obrazovky). */
+export function positionChangeLabel(change: number): string {
+  if (change === 0) return "Bez změny";
+  const places = Math.abs(change);
+  const noun =
+    places === 1 ? "místo" : places >= 2 && places <= 4 ? "místa" : "míst";
+  return change > 0
+    ? `Stoupl o ${places} ${noun}`
+    : `Klesl o ${places} ${noun}`;
 }
 
 /** Hráči ze startovního snapshotu v src/data/zebricek.json. */

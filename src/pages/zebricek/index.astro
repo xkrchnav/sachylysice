@@ -6,6 +6,7 @@ import {
   getZebricekMatches,
   getZebricekPlayers,
   medalFor,
+  positionChangeLabel,
   zebricek,
 } from "../../lib/zebricek";
 
@@ -68,12 +69,14 @@ const joinHref = `mailto:${zebricek.clubEmail}?subject=${encodeURIComponent("Chc
         >
           <table class="zeb-table">
             <caption class="visually-hidden">
-              Lysický šachový žebříček – aktuální pořadí
+              Lysický šachový žebříček – aktuální pořadí, poslední změna
+              pozice a počet zápasů
             </caption>
             <thead>
               <tr>
                 <th scope="col">#</th>
                 <th scope="col">Hráč</th>
+                <th scope="col" class="zeb-games">Zápasy</th>
               </tr>
             </thead>
             <tbody>
@@ -81,30 +84,87 @@ const joinHref = `mailto:${zebricek.clubEmail}?subject=${encodeURIComponent("Chc
                 hraci.length > 0 ? (
                   hraci.map((hrac, index) => {
                     const medal = medalFor(index + 1);
+                    const posun = hrac.positionChange;
+                    const posunAmount = Math.abs(posun);
                     return (
                       <tr>
                         <td class="zeb-rank">
-                          {medal ? (
-                            <span role="img" aria-label={`${index + 1}. místo`}>
-                              {medal}
-                            </span>
-                          ) : (
-                            `#${index + 1}`
-                          )}
+                          <span class="zeb-rank__inner">
+                            {medal ? (
+                              <span
+                                class="zeb-rank__value"
+                                role="img"
+                                aria-label={`${index + 1}. místo`}
+                              >
+                                {medal}
+                              </span>
+                            ) : (
+                              <span class="zeb-rank__value">
+                                {`#${index + 1}`}
+                              </span>
+                            )}
+                            {posun !== 0 ? (
+                              <span
+                                class={`zeb-move ${posun > 0 ? "zeb-move--up" : "zeb-move--down"}`}
+                              >
+                                <svg
+                                  class="zeb-move__arrow"
+                                  viewBox="0 0 16 20"
+                                  width="16"
+                                  height="20"
+                                  aria-hidden="true"
+                                  focusable="false"
+                                >
+                                  {posun > 0 ? (
+                                    <path d="M8 .8 15.2 9H10v10.2H6V9H.8z" />
+                                  ) : (
+                                    <path d="M8 19.2.8 11H6V.8h4V11h5.2z" />
+                                  )}
+                                </svg>
+                                <span
+                                  class="zeb-move__amount"
+                                  aria-hidden="true"
+                                >
+                                  {posunAmount}
+                                </span>
+                                <span class="visually-hidden">
+                                  {positionChangeLabel(posun)}
+                                </span>
+                              </span>
+                            ) : (
+                              <>
+                                <span
+                                  class="zeb-move zeb-move--same"
+                                  aria-hidden="true"
+                                >
+                                  –
+                                </span>
+                                <span class="visually-hidden">
+                                  Bez změny
+                                </span>
+                              </>
+                            )}
+                          </span>
                         </td>
                         <td class="zeb-name">{hrac.name}</td>
+                        <td class="zeb-games">{hrac.matchesPlayed}</td>
                       </tr>
                     );
                   })
                 ) : (
                   <tr class="zeb-table__empty">
-                    <td colspan="2">Zatím tu nikdo není.</td>
+                    <td colspan="3">Zatím tu nikdo není.</td>
                   </tr>
                 )
               }
             </tbody>
           </table>
         </div>
+        <p class="zeb-table-note">
+          Šipka u pořadí ukazuje poslední změnu pozice a číslo říká, o kolik
+          míst. Pomlčka znamená bez změny. Zápasy jsou celkový počet
+          odehraných zápasů v&nbsp;žebříčku.
+        </p>
       </section>
 
       <section class="zeb-block" aria-labelledby="zeb-pravidla-title">
@@ -321,19 +381,110 @@ const joinHref = `mailto:${zebricek.clubEmail}?subject=${encodeURIComponent("Chc
   }
 
   .zeb-rank {
-    width: 4.5rem;
+    width: 5.75rem;
     font-size: 1.1rem;
     white-space: nowrap;
+  }
+
+  .zeb-rank__inner {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .zeb-rank__value {
+    display: inline-block;
+    min-width: 1.65rem;
+  }
+
+  .zeb-move {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.12rem;
+    font-size: var(--step--1);
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    line-height: 1;
+  }
+
+  .zeb-move__arrow {
+    display: block;
+    flex: none;
+    fill: currentColor;
+  }
+
+  .zeb-move--up {
+    color: var(--color-green);
+  }
+
+  .zeb-move--up .zeb-move__arrow {
+    width: 0.95rem;
+    height: 1.2rem;
+  }
+
+  .zeb-move--down {
+    color: var(--color-ink-soft);
+  }
+
+  .zeb-move--down .zeb-move__arrow {
+    width: 0.6rem;
+    height: 0.78rem;
+  }
+
+  .zeb-move--same {
+    color: var(--color-muted);
+    font-weight: 400;
   }
 
   .zeb-name {
     font-weight: 600;
   }
 
+  .zeb-table th.zeb-games,
+  .zeb-table td.zeb-games {
+    width: 5.5rem;
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .zeb-table td.zeb-games {
+    color: var(--color-ink-soft);
+    font-weight: 600;
+  }
+
+  .zeb-table-note {
+    max-width: 62ch;
+    margin-top: var(--space-3);
+    font-size: var(--step--1);
+    line-height: 1.5;
+    color: var(--color-muted);
+  }
+
   .zeb-table__empty td {
     padding-block: var(--space-6);
     text-align: center;
     color: var(--color-ink-soft);
+  }
+
+  @media (max-width: 28rem) {
+    .zeb-table th,
+    .zeb-table td {
+      padding-inline: var(--space-3);
+    }
+
+    .zeb-table th:first-child,
+    .zeb-table td:first-child {
+      padding-left: var(--space-4);
+    }
+
+    .zeb-table th:last-child,
+    .zeb-table td:last-child {
+      padding-right: var(--space-4);
+    }
+
+    .zeb-rank {
+      width: 5.25rem;
+    }
   }
 
   /* B — sbalený postup výzvy a kompletní pravidla */
