@@ -7,8 +7,8 @@ import snapshot from "../data/zebricek.json";
  * odehraných výzev. Výchozí pořadí je v src/data/zebricek.json — upravuj
  * ho tam (pořadí řádků = pořadí v žebříčku). U každého hráče se ukládá
  * poslední změna pozice a celkový počet odehraných zápasů. Volitelné
- * `matches` drží dvojice jmen, které se právě hrají; pořadí v poli =
- * pořadí na stránce.
+ * `matches` drží dvojice jmen, které se právě hrají, a datum začátku výzvy;
+ * pořadí v poli = pořadí na stránce.
  */
 export const zebricek = {
   clubEmail: "info@sachylysice.cz",
@@ -27,6 +27,8 @@ export interface ZebricekPlayer {
 export interface ZebricekMatch {
   first: ZebricekPlayer;
   second: ZebricekPlayer;
+  /** Datum začátku výzvy ve formátu YYYY-MM-DD. */
+  startedAt: string;
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -65,6 +67,31 @@ function readMatchesPlayed(value: unknown, path: string): number {
     );
   }
   return value;
+}
+
+const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+/** Přečte datum začátku výzvy ve formátu YYYY-MM-DD. */
+function readStartedAt(value: unknown, path: string): string {
+  const text = textOf(value);
+  const match = ISO_DATE.exec(text);
+  if (match) {
+    const year = Number(match[1]);
+    const month = Number(match[2]);
+    const day = Number(match[3]);
+    const date = new Date(Date.UTC(year, month - 1, day));
+    if (
+      date.getUTCFullYear() === year &&
+      date.getUTCMonth() === month - 1 &&
+      date.getUTCDate() === day
+    ) {
+      return text;
+    }
+  }
+
+  throw new Error(
+    `zebricek.json: ${path}.startedAt musí být platné datum ve formátu YYYY-MM-DD, např. "2026-12-26".`,
+  );
 }
 
 /**
@@ -114,8 +141,9 @@ export function normalizePlayers(raw: unknown): ZebricekPlayer[] {
 }
 
 /**
- * Načte dvojice z `matches` a ověří, že obě jména přesně odpovídají hráčům
- * v žebříčku. Chybný zápis schválně zastaví build s jasnou chybou.
+ * Načte rozehrané partie z `matches` a ověří, že obě jména přesně odpovídají
+ * hráčům v žebříčku a že je vyplněné datum začátku výzvy. Chybný zápis schválně
+ * zastaví build s jasnou chybou.
  */
 export function normalizeMatches(
   raw: unknown,
@@ -125,21 +153,24 @@ export function normalizeMatches(
   const byName = new Map(players.map((player) => [player.name, player]));
 
   return list.map((item, index) => {
-    if (!Array.isArray(item) || item.length !== 2) {
+    if (!isRecord(item)) {
       throw new Error(
-        `zebricek.json: matches[${index}] musí být dvojice jmen, např. ["Jan N.", "Petr S."].`,
+        `zebricek.json: matches[${index}] musí být objekt { "first": "Jan N.", "second": "Petr S.", "startedAt": "2026-12-26T10:18" }.`,
       );
     }
 
-    const first = byName.get(textOf(item[0]));
-    const second = byName.get(textOf(item[1]));
+    const first = byName.get(textOf(item.first));
+    const second = byName.get(textOf(item.second));
     if (!first || !second) {
-      const missing = item
-        .filter((value) => !byName.has(textOf(value)))
-        .map((value) => `"${textOf(value)}"`)
+      const missing = [
+        !first ? textOf(item.first) : "",
+        !second ? textOf(item.second) : "",
+      ]
+        .filter(Boolean)
+        .map((name) => `"${name}"`)
         .join(", ");
       throw new Error(
-        `zebricek.json: matches[${index}] obsahuje neznámého hráče: ${missing}.`,
+        `zebricek.json: matches[${index}] obsahuje neznámého nebo chybějícího hráče: ${missing || "(neuvedeno)"}.`,
       );
     }
     if (first.id === second.id) {
@@ -148,7 +179,11 @@ export function normalizeMatches(
       );
     }
 
-    return { first, second };
+    return {
+      first,
+      second,
+      startedAt: readStartedAt(item.startedAt, `matches[${index}]`),
+    };
   });
 }
 
@@ -168,6 +203,13 @@ export function positionChangeLabel(change: number): string {
   return change > 0
     ? `Stoupl o ${places} ${noun}`
     : `Klesl o ${places} ${noun}`;
+}
+
+/** Datum začátku výzvy na české zobrazení, např. „26. 12. 2026“. */
+export function matchStartedLabel(isoDate: string): string {
+  const match = ISO_DATE.exec(isoDate);
+  if (!match) return isoDate;
+  return `${Number(match[3])}. ${Number(match[2])}. ${match[1]}`;
 }
 
 /** Hráči ze startovního snapshotu v src/data/zebricek.json. */

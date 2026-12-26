@@ -391,7 +391,10 @@ Původní složitější návrh (tři formuláře, Síň slávy, dlouhé accordi
   doplní ze jména. `positionChange` je celé číslo: kladné = hráč stoupl,
   záporné = klesl, 0 = bez změny. `matchesPlayed` je nezáporný celkový počet
   odehraných zápasů v žebříčku. Chybějící číselné údaje se berou jako 0,
-  neplatné hodnoty zastaví build.
+  neplatné hodnoty zastaví build. `matches` drží rozehrané partie jako objekty
+  `{ "first": "Jan N.", "second": "Petr S.", "startedAt": "2026-12-26" }`;
+  `startedAt` je datum začátku výzvy ve formátu `YYYY-MM-DD` a na stránce se
+  zobrazuje u dvojice jako „od 26. 12. 2026“.
 - Posun hráče v žebříčku = přehození řádků v JSON a commit. Spolu s ním se
   aktualizuje `positionChange` a `matchesPlayed`; žádná administrace ani
   build skript nejsou potřeba.

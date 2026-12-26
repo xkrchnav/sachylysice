@@ -29,5 +29,11 @@
     { "name": "Jaroslav V.", "positionChange": 0, "matchesPlayed": 0 },
     { "name": "Michael H.", "positionChange": 0, "matchesPlayed": 0 }
   ],
-  "matches": [["Mira P.", "Robert T."]]
+  "matches": [
+    {
+      "first": "Mira P.",
+      "second": "Robert T.",
+      "startedAt": "2026-12-26"
+    }
+  ]
 }

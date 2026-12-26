@@ -5,6 +5,7 @@ import Footer from "../../components/Footer.astro";
 import {
   getZebricekMatches,
   getZebricekPlayers,
+  matchStartedLabel,
   medalFor,
   positionChangeLabel,
   zebricek,
@@ -45,11 +46,19 @@ const joinHref = `mailto:${zebricek.clubEmail}?subject=${encodeURIComponent("Chc
               {partie.map((match, index) => (
                 <li class="zeb-live__match">
                   <span class="zeb-live__no">{index + 1}</span>
-                  <span class="zeb-live__pair">
-                    <span class="zeb-live__player">{match.first.name}</span>
-                    <span class="zeb-live__sep" aria-hidden="true">–</span>
-                    <span class="zeb-live__player">{match.second.name}</span>
-                  </span>
+                  <div class="zeb-live__body">
+                    <span class="zeb-live__pair">
+                      <span class="zeb-live__player">{match.first.name}</span>
+                      <span class="zeb-live__sep" aria-hidden="true">–</span>
+                      <span class="zeb-live__player">{match.second.name}</span>
+                    </span>
+                    <span class="zeb-live__since">
+                      od{" "}
+                      <time datetime={match.startedAt}>
+                        {matchStartedLabel(match.startedAt)}
+                      </time>
+                    </span>
+                  </div>
                 </li>
               ))}
             </ol>
@@ -304,8 +313,9 @@ const joinHref = `mailto:${zebricek.clubEmail}?subject=${encodeURIComponent("Chc
   }
 
   .zeb-live__match {
-    display: flex;
-    align-items: center;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
     gap: var(--space-3);
     min-width: 0;
     padding-block: var(--space-3);
@@ -327,6 +337,13 @@ const joinHref = `mailto:${zebricek.clubEmail}?subject=${encodeURIComponent("Chc
     line-height: 1;
   }
 
+  .zeb-live__body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    min-width: 0;
+  }
+
   .zeb-live__pair {
     display: flex;
     flex-wrap: wrap;
@@ -343,6 +360,13 @@ const joinHref = `mailto:${zebricek.clubEmail}?subject=${encodeURIComponent("Chc
 
   .zeb-live__sep {
     color: var(--color-muted);
+  }
+
+  .zeb-live__since {
+    font-size: var(--step--1);
+    line-height: 1.4;
+    color: var(--color-muted);
+    font-variant-numeric: tabular-nums;
   }
 
   /* A — tabulka žebříčku */
